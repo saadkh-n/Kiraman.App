@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  ShieldCheck,
   Building2,
   HardHat,
   Truck,
@@ -11,6 +10,7 @@ import {
   Home as HomeIcon,
   FolderKanban,
   History,
+  Search,
   Camera,
   MapPin,
   AlertTriangle,
@@ -30,6 +30,12 @@ import {
   ArrowUpRight,
   Receipt,
   RefreshCw,
+  Phone,
+  MessageCircle,
+  Star,
+  Award,
+  Briefcase,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   supabase,
@@ -48,10 +54,12 @@ import {
   type KiramanFraudLog,
 } from '@/lib/kiraman';
 
-type MainTab = 'home' | 'project' | 'history';
+type MainTab = 'home' | 'project' | 'history' | 'search';
+type AuthTab = 'login' | 'signup';
+type SearchScope = 'all' | 'materials' | 'suppliers' | 'contractors' | 'transactions';
 
 const APPLE_BTN =
-  'transition-all duration-150 select-none active:scale-[0.96] active:brightness-75 cursor-pointer';
+  'transition-all duration-150 select-none active:scale-[0.97] active:opacity-75 cursor-pointer';
 
 const DEMO_PROFILES: KiramanProfile[] = [
   {
@@ -59,6 +67,7 @@ const DEMO_PROFILES: KiramanProfile[] = [
     role: 'OWNER',
     full_name: 'Tariq Mahmood',
     business_name: 'Mahmood Builders & Estates',
+    phone: '+92 300 8421904',
     city: 'Lahore',
     area: 'DHA Phase 6',
     rating: 4.9,
@@ -68,21 +77,46 @@ const DEMO_PROFILES: KiramanProfile[] = [
     role: 'CONTRACTOR',
     full_name: 'Engr. Bilal Zafar',
     business_name: 'Zafar Civil & Structural',
+    phone: '+92 321 4490122',
     city: 'Lahore',
     area: 'Johar Town',
-    specialty_en: 'Grey Structure & Finishing',
+    specialty_en: 'Turnkey Grey Structure & RCC Framing',
     pec_category: 'PEC C-4',
+    rating: 4.9,
+    experience_years: 11,
+  },
+  {
+    id: 'demo-contractor-2',
+    role: 'CONTRACTOR',
+    full_name: 'Engr. Usman Qureshi',
+    business_name: 'Qureshi Modern Finishes',
+    phone: '+92 333 9182736',
+    city: 'Lahore',
+    area: 'Bahria Town',
+    specialty_en: 'Luxury Villa Finishing, MEP & Tile Work',
+    pec_category: 'PEC C-5',
     rating: 4.8,
-    experience_years: 9,
+    experience_years: 8,
   },
   {
     id: 'demo-supplier-1',
     role: 'SUPPLIER',
     full_name: 'Haji Imran',
     business_name: 'Al-Madina Steel & Cement Depot',
+    phone: '+92 301 7765432',
     city: 'Lahore',
     area: 'Raiwind Road',
     rating: 4.9,
+  },
+  {
+    id: 'demo-supplier-2',
+    role: 'SUPPLIER',
+    full_name: 'Mian Kamran',
+    business_name: 'Ravi Kiln Bricks & Aggregate',
+    phone: '+92 302 5541298',
+    city: 'Lahore',
+    area: 'Multan Road',
+    rating: 4.7,
   },
 ];
 
@@ -136,9 +170,9 @@ const DEMO_LISTINGS: KiramanListing[] = [
   },
   {
     id: 'demo-list-3',
-    supplier_id: 'demo-supplier-1',
-    supplier_name: 'Al-Madina Steel & Cement Depot',
-    depot_area: 'Raiwind Road, Lahore',
+    supplier_id: 'demo-supplier-2',
+    supplier_name: 'Ravi Kiln Bricks & Aggregate',
+    depot_area: 'Multan Road, Lahore',
     category: 'Bricks',
     name_en: 'Awwal Class Kiln Bricks (1,000)',
     name_ur: 'اول اینٹیں',
@@ -148,7 +182,28 @@ const DEMO_LISTINGS: KiramanListing[] = [
     stock_qty: 120,
     delivery_hours: 5,
   },
+  {
+    id: 'demo-list-4',
+    supplier_id: 'demo-supplier-2',
+    supplier_name: 'Ravi Kiln Bricks & Aggregate',
+    depot_area: 'Multan Road, Lahore',
+    category: 'Aggregate',
+    name_en: 'Sargodha Crush Bajri (100 CFT)',
+    name_ur: 'سرگودھا کرش بجری',
+    unit_en: '100 CFT',
+    unit_ur: 'سینکڑہ',
+    locked_rate: 14200,
+    stock_qty: 90,
+    delivery_hours: 4,
+  },
 ];
+
+function cleanWhatsAppUrl(phone?: string | null, message?: string): string {
+  const digits = (phone || '+923008421904').replace(/\D/g, '');
+  const normalized = digits.startsWith('0') ? `92${digits.slice(1)}` : digits || '923008421904';
+  const query = message ? `?text=${encodeURIComponent(message)}` : '';
+  return `https://wa.me/${normalized}${query}`;
+}
 
 export default function KiramanApp() {
   const {
@@ -175,12 +230,26 @@ export default function KiramanApp() {
   const [lastDemoAction, setLastDemoAction] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
 
+  // Launch Screen Login / Sign Up State
+  const [authTab, setAuthTab] = useState<AuthTab>('login');
+  const [loginRoleFilter, setLoginRoleFilter] = useState<string>('ALL');
+  const [loginSearch, setLoginSearch] = useState<string>('');
+  const [signUpRole, setSignUpRole] = useState<'OWNER' | 'CONTRACTOR' | 'SUPPLIER'>('OWNER');
+  const [signUpName, setSignUpName] = useState<string>('');
+  const [signUpBusiness, setSignUpBusiness] = useState<string>('');
+  const [signUpPhone, setSignUpPhone] = useState<string>('');
+  const [signUpCity, setSignUpCity] = useState<string>('Lahore');
+  const [signUpArea, setSignUpArea] = useState<string>('');
+  const [signUpSpecialty, setSignUpSpecialty] = useState<string>('');
+  const [signUpPec, setSignUpPec] = useState<string>('PEC C-4');
+
   // Demo local state
+  const [demoProfiles, setDemoProfiles] = useState<KiramanProfile[]>(DEMO_PROFILES);
   const [demoProjects, setDemoProjects] = useState<KiramanProject[]>(DEMO_PROJECTS);
   const [demoOrders, setDemoOrders] = useState<KiramanOrder[]>([]);
   const [demoFraudLogs, setDemoFraudLogs] = useState<KiramanFraudLog[]>([]);
 
-  // Local PoD image cache (keyed by order.id and order.order_code)
+  // Local PoD image cache
   const [localPodPhotos, setLocalPodPhotos] = useState<Record<string, string>>({});
 
   // Toast / Alert banner
@@ -190,14 +259,27 @@ export default function KiramanApp() {
     detail: string;
   } | null>(null);
 
-  // Modals
+  // Marketplace (OLX / Amazon style) filters
   const [marketplaceOpen, setMarketplaceOpen] = useState<boolean>(false);
-  const [hireContractorOpen, setHireContractorOpen] = useState<boolean>(false);
-  const [newProjectOpen, setNewProjectOpen] = useState<boolean>(false);
-  const [deleteProjectConfirm, setDeleteProjectConfirm] = useState<boolean>(false);
+  const [marketQuery, setMarketQuery] = useState<string>('');
+  const [marketCategory, setMarketCategory] = useState<string>('ALL');
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>('ALL');
   const [selectedListing, setSelectedListing] = useState<KiramanListing | null>(null);
   const [orderQty, setOrderQty] = useState<string>('100');
   const [proposedRate, setProposedRate] = useState<string>('');
+
+  // Hire Contractor (Fiverr style) filters
+  const [hireContractorOpen, setHireContractorOpen] = useState<boolean>(false);
+  const [contractorQuery, setContractorQuery] = useState<string>('');
+  const [contractorFilter, setContractorFilter] = useState<string>('ALL');
+
+  // Universal Search Tab state
+  const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
+  const [searchScope, setSearchScope] = useState<SearchScope>('all');
+
+  // Modals
+  const [newProjectOpen, setNewProjectOpen] = useState<boolean>(false);
+  const [deleteProjectConfirm, setDeleteProjectConfirm] = useState<boolean>(false);
 
   // PoD Photo Viewer & Red Flag Modal
   const [inspectOrder, setInspectOrder] = useState<KiramanOrder | null>(null);
@@ -219,7 +301,6 @@ export default function KiramanApp() {
   const podInputRef = useRef<HTMLInputElement | null>(null);
   const [podTargetOrder, setPodTargetOrder] = useState<KiramanOrder | null>(null);
 
-  // Load locally cached PoD photos on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
     queueMicrotask(() => {
@@ -245,9 +326,9 @@ export default function KiramanApp() {
 
   // Resolved active datasets (Live Supabase vs Demo Mode)
   const effectiveProfiles = useMemo(() => {
-    if (presentationMode) return DEMO_PROFILES;
-    return profiles.length > 0 ? profiles : DEMO_PROFILES;
-  }, [presentationMode, profiles]);
+    if (presentationMode) return demoProfiles;
+    return profiles.length > 0 ? profiles : demoProfiles;
+  }, [presentationMode, demoProfiles, profiles]);
 
   const effectiveProjects = useMemo(() => {
     if (presentationMode) return demoProjects;
@@ -288,7 +369,6 @@ export default function KiramanApp() {
     return map;
   }, [localPodPhotos, effectiveFraudLogs]);
 
-  // Only show genuine security alerts & red flags (exclude silent photo sync payloads)
   const visibleSecurityLogs = useMemo(
     () => effectiveFraudLogs.filter((f) => f.violation_code !== 'POD_PHOTO_SYNC'),
     [effectiveFraudLogs]
@@ -313,6 +393,58 @@ export default function KiramanApp() {
     [effectiveProfiles]
   );
 
+  const suppliersList = useMemo(
+    () => effectiveProfiles.filter((p) => p.role.toUpperCase() === 'SUPPLIER'),
+    [effectiveProfiles]
+  );
+
+  // Market categories derived dynamically from listings
+  const marketCategories = useMemo(() => {
+    const cats = new Set<string>(['ALL']);
+    effectiveListings.forEach((item) => {
+      if (item.category) cats.add(item.category);
+    });
+    return Array.from(cats);
+  }, [effectiveListings]);
+
+  // Filtered Marketplace listings (OLX / Amazon style)
+  const filteredMarketListings = useMemo(() => {
+    const q = marketQuery.trim().toLowerCase();
+    return effectiveListings.filter((item) => {
+      const matchesCat = marketCategory === 'ALL' || item.category === marketCategory;
+      const matchesSup =
+        selectedSupplierId === 'ALL' || item.supplier_id === selectedSupplierId;
+      const matchesQuery =
+        !q ||
+        item.name_en.toLowerCase().includes(q) ||
+        (item.name_ur || '').toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.supplier_name.toLowerCase().includes(q) ||
+        (item.depot_area || '').toLowerCase().includes(q);
+      return matchesCat && matchesSup && matchesQuery;
+    });
+  }, [effectiveListings, marketCategory, selectedSupplierId, marketQuery]);
+
+  // Filtered Contractors (Fiverr style)
+  const filteredContractors = useMemo(() => {
+    const q = contractorQuery.trim().toLowerCase();
+    return contractorsList.filter((c) => {
+      const matchesFilter =
+        contractorFilter === 'ALL' ||
+        (contractorFilter === 'PEC' && Boolean(c.pec_category)) ||
+        (contractorFilter === 'TOP' && Number(c.rating || 4.8) >= 4.8);
+      const matchesQuery =
+        !q ||
+        c.full_name.toLowerCase().includes(q) ||
+        c.business_name.toLowerCase().includes(q) ||
+        (c.specialty_en || '').toLowerCase().includes(q) ||
+        (c.city || '').toLowerCase().includes(q) ||
+        (c.area || '').toLowerCase().includes(q) ||
+        (c.pec_category || '').toLowerCase().includes(q);
+      return matchesFilter && matchesQuery;
+    });
+  }, [contractorsList, contractorFilter, contractorQuery]);
+
   // Contractor & Supplier Wallet metrics
   const walletStats = useMemo(() => {
     const settledOrders = effectiveOrders.filter((o) => o.status === 'PAID');
@@ -327,7 +459,6 @@ export default function KiramanApp() {
       (sum, o) => sum + Number(o.total_cost ?? 0),
       0
     );
-    // Contractor supervision & milestone fee (12% of verified settled volume)
     const contractorEarnings = Math.round(totalSettled * 0.12);
     return {
       settledOrders,
@@ -350,6 +481,59 @@ export default function KiramanApp() {
       }
       return next;
     });
+  };
+
+  // Sign Up New Stakeholder Account
+  const handleSignUpAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signUpName.trim() || !signUpBusiness.trim()) return;
+    triggerFeedback('tap');
+
+    const payload = {
+      role: signUpRole,
+      full_name: signUpName.trim(),
+      business_name: signUpBusiness.trim(),
+      phone: signUpPhone.trim() || '+92 300 0000000',
+      city: signUpCity.trim() || 'Lahore',
+      area: signUpArea.trim() || 'Main Boulevard',
+      specialty_en:
+        signUpRole === 'CONTRACTOR'
+          ? signUpSpecialty.trim() || 'General Civil & Grey Structure'
+          : null,
+      pec_category: signUpRole === 'CONTRACTOR' ? signUpPec : null,
+      rating: 5.0,
+      experience_years: signUpRole === 'CONTRACTOR' ? 5 : null,
+    };
+
+    if (presentationMode) {
+      const newProf: KiramanProfile = {
+        id: `demo-user-${generateOrderCode()}`,
+        ...payload,
+      };
+      setDemoProfiles((prev) => [newProf, ...prev]);
+      selectProfile(newProf.id);
+      triggerFeedback('success');
+      return;
+    }
+
+    setBusy(true);
+    const { data, error } = await supabase
+      .from('profiles')
+      .insert(payload)
+      .select()
+      .single();
+    setBusy(false);
+
+    if (error) {
+      showBanner('error', 'Sign Up Failed', error.message);
+      return;
+    }
+
+    await refresh();
+    if (data) {
+      selectProfile((data as KiramanProfile).id);
+      triggerFeedback('success');
+    }
   };
 
   // Pin hardware GPS for new project
@@ -405,7 +589,7 @@ export default function KiramanApp() {
 
     if (presentationMode) {
       const created: KiramanProject = {
-        id: `demo-proj-${Date.now()}`,
+        id: `demo-proj-${generateOrderCode()}`,
         ...payload,
       };
       setDemoProjects((prev) => [created, ...prev]);
@@ -413,7 +597,11 @@ export default function KiramanApp() {
       setNewProjectOpen(false);
       setProjName('');
       setProjLocation('');
-      showBanner('success', 'Project Vault Created', `${created.name_en} funded with ${formatPKR(budgetNum)}.`);
+      showBanner(
+        'success',
+        'Project Vault Created',
+        `${created.name_en} funded with ${formatPKR(budgetNum)}.`
+      );
       return;
     }
 
@@ -494,7 +682,7 @@ export default function KiramanApp() {
       setHireContractorOpen(false);
       showBanner(
         'success',
-        'Contractor Assigned',
+        'Contractor Hired',
         `${contractor.business_name} assigned to ${activeProj.name_en}.`
       );
       return;
@@ -532,7 +720,6 @@ export default function KiramanApp() {
     const rate = Number(proposedRate) || Number(selectedListing.locked_rate);
     const lockedRate = Number(selectedListing.locked_rate);
 
-    // Gate 1: BOQ Rate Overbilling Blocker
     if (rate > lockedRate) {
       const overcharge = (rate - lockedRate) * qty;
       const fraudPayload = {
@@ -555,7 +742,7 @@ export default function KiramanApp() {
 
       if (presentationMode) {
         setDemoFraudLogs((prev) => [
-          { id: "demo-fraud-" + generateOrderCode(), ...fraudPayload },
+          { id: `demo-fraud-${generateOrderCode()}`, ...fraudPayload },
           ...prev,
         ]);
       } else {
@@ -600,7 +787,7 @@ export default function KiramanApp() {
 
     if (presentationMode) {
       const createdOrder: KiramanOrder = {
-        id: "demo-ord-" + generateOrderCode(),
+        id: `demo-ord-${generateOrderCode()}`,
         created_at: new Date().toISOString(),
         ...orderPayload,
       };
@@ -725,7 +912,6 @@ export default function KiramanApp() {
         computeImageDHash(file),
       ]);
 
-      // Gate 3: Duplicate Image dHash check
       const duplicateOrder = effectiveOrders.find(
         (o) => o.id !== order.id && o.photo_dhash && o.photo_dhash === dhash
       );
@@ -743,7 +929,10 @@ export default function KiramanApp() {
           created_at: new Date().toISOString(),
         };
         if (presentationMode) {
-          setDemoFraudLogs((prev) => [{ id: "demo-fraud-" + generateOrderCode(), ...dupFraud }, ...prev]);
+          setDemoFraudLogs((prev) => [
+            { id: `demo-fraud-${generateOrderCode()}`, ...dupFraud },
+            ...prev,
+          ]);
         } else {
           await supabase.from('fraud_logs').insert(dupFraud);
           await refresh();
@@ -757,7 +946,6 @@ export default function KiramanApp() {
         return;
       }
 
-      // Gate 2: Hardware GPS Geofence check
       const coords = await new Promise<{ lat: number; lng: number }>((resolve) => {
         if (typeof navigator !== 'undefined' && navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
@@ -804,7 +992,6 @@ export default function KiramanApp() {
         return;
       }
 
-      // Save image locally & sync cross-device via Supabase
       savePodPhotoLocally(order.id, order.order_code, compressedPhoto);
 
       if (presentationMode) {
@@ -974,7 +1161,10 @@ export default function KiramanApp() {
       setDemoOrders((prev) =>
         prev.map((o) => (o.id === order.id ? { ...o, status: 'FLAGGED' } : o))
       );
-      setDemoFraudLogs((prev) => [{ id: `demo-flag-${Date.now()}`, ...flagPayload }, ...prev]);
+      setDemoFraudLogs((prev) => [
+        { id: `demo-flag-${generateOrderCode()}`, ...flagPayload },
+        ...prev,
+      ]);
       setInspectOrder(null);
       setShowFlagForm(false);
       showBanner(
@@ -1009,7 +1199,7 @@ export default function KiramanApp() {
 
     if (scenario === 'overbill') {
       const log: KiramanFraudLog = {
-        id: "demo-fraud-" + generateOrderCode(),
+        id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
@@ -1024,7 +1214,7 @@ export default function KiramanApp() {
       showBanner('error', 'Demo Gate 1: Overbilling Blocked', 'PKR 48,000 rate inflation stopped automatically.');
     } else if (scenario === 'gps') {
       const log: KiramanFraudLog = {
-        id: "demo-fraud-" + generateOrderCode(),
+        id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
@@ -1039,7 +1229,7 @@ export default function KiramanApp() {
       showBanner('error', 'Demo Gate 2: Off-Site GPS Blocked', 'Photo uploaded 2,400m outside site boundary.');
     } else if (scenario === 'duplicate') {
       const log: KiramanFraudLog = {
-        id: "demo-fraud-" + generateOrderCode(),
+        id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
@@ -1055,7 +1245,7 @@ export default function KiramanApp() {
     } else if (scenario === 'seed') {
       const code = generateOrderCode();
       const sampleOrder: KiramanOrder = {
-        id: "demo-ord-" + generateOrderCode(),
+        id: `demo-ord-${generateOrderCode()}`,
         order_code: code,
         project_id: proj.id,
         project_name: proj.name_en,
@@ -1088,12 +1278,7 @@ export default function KiramanApp() {
   // Share Easypaisa-style Receipt via Native iOS Share Sheet / Clipboard
   const handleShareReceipt = async (order: KiramanOrder) => {
     triggerFeedback('tap');
-    const txnId = `TXN-${order.order_code.replace('KRM-', '')}-${new Date(
-      order.created_at || Date.now()
-    )
-      .getTime()
-      .toString()
-      .slice(-5)}`;
+    const txnId = `TXN-${order.order_code.replace('KRM-', '')}-8492`;
     const text = [
       `✅ KIRAMAN ESCROW DIGITAL RECEIPT`,
       `Status: ${order.status === 'PAID' ? 'SETTLED & PAID' : order.status}`,
@@ -1116,7 +1301,7 @@ export default function KiramanApp() {
         });
         return;
       } catch {
-        // User dismissed share sheet; fallback to clipboard
+        // Fallback to clipboard
       }
     }
 
@@ -1129,156 +1314,375 @@ export default function KiramanApp() {
   };
 
   // =========================================================================
-  // LAUNCH & ROLE LOGIN GATE (Always opens here first so every user picks role)
+  // LAUNCH SCREEN: SIGN IN & SIGN UP GATE (Apple Music Dark Aesthetic)
   // =========================================================================
   if (!currentUser) {
+    const filteredLoginProfiles = effectiveProfiles.filter((p) => {
+      const roleMatch =
+        loginRoleFilter === 'ALL' || p.role.toUpperCase() === loginRoleFilter;
+      const q = loginSearch.trim().toLowerCase();
+      const textMatch =
+        !q ||
+        p.full_name.toLowerCase().includes(q) ||
+        p.business_name.toLowerCase().includes(q) ||
+        (p.phone || '').toLowerCase().includes(q) ||
+        (p.city || '').toLowerCase().includes(q);
+      return roleMatch && textMatch;
+    });
+
     return (
-      <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col justify-between px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-[#07110D]">
+      <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-black text-[#F5F5F7]">
         <div>
-          {/* Top Brand Header */}
+          {/* Top Brand Bar */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-xl shadow-lg shadow-emerald-950/50">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FA243C] to-[#FF375F] flex items-center justify-center text-white font-black text-xl shadow-lg shadow-[#FA243C]/25">
                 K
               </div>
               <div>
                 <h1 className="text-base font-bold tracking-tight text-white">
-                  Kiraman Escrow OS
+                  Kiraman
                 </h1>
-                <p className="text-[11px] text-emerald-400/90 font-medium">
-                  Zero-Leakage Construction Ledger
+                <p className="text-[11px] text-[#8E8E93] font-medium">
+                  Construction Escrow OS
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                triggerFeedback('tap');
-                toggleLang();
-              }}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 border border-white/10 text-slate-200 ${APPLE_BTN}`}
-            >
-              {lang === 'en' ? 'اردو' : 'EN'}
-            </button>
-          </div>
-
-          {/* Hero Welcome */}
-          <div className="mt-7 rounded-3xl p-5 bg-gradient-to-br from-emerald-950/90 via-[#0B1E17] to-[#08130F] border border-emerald-500/25 shadow-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              3-Gate Escrow Protection Active
-            </div>
-            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white leading-snug">
-              {lang === 'ur'
-                ? 'اپنا کردار منتخب کریں'
-                : 'Select Your Role to Enter'}
-            </h2>
-            <p className="mt-1.5 text-xs text-slate-300/80 leading-relaxed">
-              Every stakeholder gets a dedicated view—Owners approve escrow & verify site photos, Contractors order materials & track wallet payouts, and Suppliers dispatch locked BOQ inventory.
-            </p>
-
-            {/* Quick Resume if previously signed in */}
-            {lastUser && (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerFeedback('success');
-                  selectProfile(lastUser.id);
-                }}
-                className={`mt-4 w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-950/60 ${APPLE_BTN}`}
-              >
-                <span>Continue as {lastUser.full_name} ({lastUser.role})</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Role Accounts List */}
-          <div className="mt-5">
-            <div className="flex items-center justify-between mb-2.5 px-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {loading ? 'Syncing Accounts...' : 'Live Stakeholder Accounts'}
-              </span>
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   triggerFeedback('tap');
                   setPresentationMode((prev) => !prev);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border ${
                   presentationMode
-                    ? 'bg-amber-400 text-slate-950 border-amber-300'
-                    : 'bg-white/5 text-slate-300 border-white/10'
+                    ? 'bg-[#FA243C] text-white border-[#FF375F]'
+                    : 'bg-[#1C1C1E] text-[#8E8E93] border-white/10'
                 } ${APPLE_BTN}`}
               >
-                {presentationMode ? 'Demo Sandbox: ON' : 'Use Demo Sandbox'}
+                {presentationMode ? 'Demo: ON' : 'Demo'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerFeedback('tap');
+                  toggleLang();
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1E] border border-white/10 text-white ${APPLE_BTN}`}
+              >
+                {lang === 'en' ? 'اردو' : 'EN'}
               </button>
             </div>
-
-            <div className="space-y-2.5">
-              {effectiveProfiles.map((prof) => {
-                const role = prof.role.toUpperCase();
-                const RoleIcon =
-                  role === 'OWNER'
-                    ? Building2
-                    : role === 'CONTRACTOR'
-                    ? HardHat
-                    : Truck;
-                const badgeColor =
-                  role === 'OWNER'
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                    : role === 'CONTRACTOR'
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
-                    : 'bg-sky-500/15 text-sky-300 border-sky-400/30';
-
-                return (
-                  <button
-                    key={prof.id}
-                    type="button"
-                    onClick={() => {
-                      triggerFeedback('success');
-                      selectProfile(prof.id);
-                    }}
-                    className={`w-full text-left p-4 rounded-2xl bg-[#0D1B15] hover:bg-[#12261E] border border-white/10 flex items-center justify-between gap-3 ${APPLE_BTN}`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                        <RoleIcon className="w-5 h-5 text-emerald-300" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-white truncate">
-                            {prof.full_name}
-                          </p>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}`}
-                          >
-                            {role}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">
-                          {prof.business_name} • {prof.city || 'Lahore'}
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </button>
-                );
-              })}
-            </div>
           </div>
+
+          {/* Apple-Style Large Navigation Title */}
+          <div className="mt-6">
+            <h2 className="text-3xl font-extrabold tracking-tight text-white">
+              {authTab === 'login' ? 'Sign In' : 'Create Account'}
+            </h2>
+            <p className="mt-1 text-xs text-[#8E8E93]">
+              {authTab === 'login'
+                ? 'Choose your Owner, Contractor, or Supplier account to enter your workspace.'
+                : 'Register a new stakeholder profile directly onto the Kiraman ledger.'}
+            </p>
+          </div>
+
+          {/* iOS Segmented Control: Sign In | Sign Up */}
+          <div className="mt-4 p-1 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] grid grid-cols-2 gap-1">
+            {[
+              { id: 'login' as const, label: 'Sign In' },
+              { id: 'signup' as const, label: 'Sign Up' },
+            ].map((tab) => {
+              const active = authTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    triggerFeedback('tap');
+                    setAuthTab(tab.id);
+                  }}
+                  className={`py-2 rounded-xl text-xs font-bold ${
+                    active
+                      ? 'bg-[#2C2C2E] text-white shadow-sm'
+                      : 'text-[#8E8E93] hover:text-white'
+                  } ${APPLE_BTN}`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Resume Last User Pill */}
+          {authTab === 'login' && lastUser && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerFeedback('success');
+                selectProfile(lastUser.id);
+              }}
+              className={`mt-3.5 w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#FA243C] text-white font-bold text-xs shadow-lg shadow-[#FA243C]/25 ${APPLE_BTN}`}
+            >
+              <span>
+                Quick Continue: {lastUser.full_name} ({lastUser.role})
+              </span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* TAB A: SIGN IN DIRECTORY */}
+          {authTab === 'login' && (
+            <div className="mt-4 space-y-3">
+              {/* Search & Role Filter Chips */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search name, company, or phone..."
+                  value={loginSearch}
+                  onChange={(e) => setLoginSearch(e.target.value)}
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#FA243C]"
+                />
+              </div>
+
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                {['ALL', 'OWNER', 'CONTRACTOR', 'SUPPLIER'].map((role) => {
+                  const active = loginRoleFilter === role;
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => {
+                        triggerFeedback('tap');
+                        setLoginRoleFilter(role);
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                        active
+                          ? 'bg-[#FA243C] text-white'
+                          : 'bg-[#1C1C1E] text-[#8E8E93] border border-white/[0.08]'
+                      } ${APPLE_BTN}`}
+                    >
+                      {role === 'ALL' ? 'All Roles' : role}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-2 max-h-[46dvh] overflow-y-auto pr-0.5">
+                {loading && profiles.length === 0 ? (
+                  <p className="text-xs text-[#8E8E93] py-6 text-center">
+                    Loading stakeholder accounts...
+                  </p>
+                ) : (
+                  filteredLoginProfiles.map((prof) => {
+                    const role = prof.role.toUpperCase();
+                    const RoleIcon =
+                      role === 'OWNER'
+                        ? Building2
+                        : role === 'CONTRACTOR'
+                        ? HardHat
+                        : Truck;
+                    return (
+                      <button
+                        key={prof.id}
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('success');
+                          selectProfile(prof.id);
+                        }}
+                        className={`w-full text-left p-3.5 rounded-2xl bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.08] flex items-center justify-between gap-3 ${APPLE_BTN}`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-2xl bg-[#2C2C2E] flex items-center justify-center shrink-0">
+                            <RoleIcon className="w-5 h-5 text-[#FF375F]" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-bold text-white truncate">
+                                {prof.full_name}
+                              </p>
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#FA243C]/15 text-[#FF375F] border border-[#FA243C]/30">
+                                {role}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#8E8E93] truncate mt-0.5">
+                              {prof.business_name} • {prof.city || 'Lahore'}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowUpRight className="w-4 h-4 text-[#8E8E93] shrink-0" />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB B: SIGN UP NEW ACCOUNT */}
+          {authTab === 'signup' && (
+            <form onSubmit={handleSignUpAccount} className="mt-4 space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#8E8E93] mb-1.5">
+                  Select Your Role
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['OWNER', 'CONTRACTOR', 'SUPPLIER'] as const).map((r) => {
+                    const active = signUpRole === r;
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('tap');
+                          setSignUpRole(r);
+                        }}
+                        className={`py-2.5 rounded-xl text-[11px] font-bold border ${
+                          active
+                            ? 'bg-[#FA243C] text-white border-[#FF375F]'
+                            : 'bg-[#1C1C1E] text-[#8E8E93] border-white/[0.08]'
+                        } ${APPLE_BTN}`}
+                      >
+                        {r}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Saad Khan"
+                    value={signUpName}
+                    onChange={(e) => setSignUpName(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                    Phone / WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+92 300 1234567"
+                    value={signUpPhone}
+                    onChange={(e) => setSignUpPhone(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                  {signUpRole === 'OWNER'
+                    ? 'Project / Estate Name'
+                    : signUpRole === 'CONTRACTOR'
+                    ? 'Construction Firm Name'
+                    : 'Depot / Storefront Name'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={
+                    signUpRole === 'SUPPLIER'
+                      ? 'e.g. Chenab Steel & Cement Depot'
+                      : 'e.g. Niazi Developers'
+                  }
+                  value={signUpBusiness}
+                  onChange={(e) => setSignUpBusiness(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={signUpCity}
+                    onChange={(e) => setSignUpCity(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                    Area / Sector
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DHA Phase 6"
+                    value={signUpArea}
+                    onChange={(e) => setSignUpArea(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              {signUpRole === 'CONTRACTOR' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                      Specialty
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Grey Structure & MEP"
+                      value={signUpSpecialty}
+                      onChange={(e) => setSignUpSpecialty(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#8E8E93] mb-1">
+                      PEC Category
+                    </label>
+                    <select
+                      value={signUpPec}
+                      onChange={(e) => setSignUpPec(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white"
+                    >
+                      <option value="PEC C-3">PEC C-3</option>
+                      <option value="PEC C-4">PEC C-4</option>
+                      <option value="PEC C-5">PEC C-5</option>
+                      <option value="PEC C-6">PEC C-6</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className={`w-full py-3 rounded-2xl bg-[#FA243C] text-white font-extrabold text-xs shadow-lg shadow-[#FA243C]/25 ${APPLE_BTN}`}
+              >
+                {busy ? 'Creating Account...' : 'Create Account & Enter Workspace'}
+              </button>
+            </form>
+          )}
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-500">
-          Add to iPhone Home Screen via Safari Share → &ldquo;Add to Home Screen&rdquo; for full-screen app experience.
+        <p className="mt-5 text-center text-[11px] text-[#636366]">
+          Safari → Share → Add to Home Screen for full-screen iOS app mode.
         </p>
       </div>
     );
   }
 
   // =========================================================================
-  // AUTHENTICATED ROLE WORKSPACE
+  // AUTHENTICATED APPLE-STYLE WORKSPACE
   // =========================================================================
   const userRole = currentUser.role.toUpperCase();
   const isOwner = userRole === 'OWNER';
@@ -1291,9 +1695,44 @@ export default function KiramanApp() {
   const spentPct =
     budgetTotal > 0 ? Math.min(100, Math.round((disbursedBal / budgetTotal) * 100)) : 0;
 
+  // Universal Search Matches
+  const uq = globalSearchQuery.trim().toLowerCase();
+  const matchedContractors = contractorsList.filter(
+    (c) =>
+      !uq ||
+      c.full_name.toLowerCase().includes(uq) ||
+      c.business_name.toLowerCase().includes(uq) ||
+      (c.specialty_en || '').toLowerCase().includes(uq) ||
+      (c.city || '').toLowerCase().includes(uq)
+  );
+  const matchedSuppliers = suppliersList.filter(
+    (s) =>
+      !uq ||
+      s.full_name.toLowerCase().includes(uq) ||
+      s.business_name.toLowerCase().includes(uq) ||
+      (s.area || '').toLowerCase().includes(uq) ||
+      (s.city || '').toLowerCase().includes(uq)
+  );
+  const matchedMaterials = effectiveListings.filter(
+    (m) =>
+      !uq ||
+      m.name_en.toLowerCase().includes(uq) ||
+      m.category.toLowerCase().includes(uq) ||
+      m.supplier_name.toLowerCase().includes(uq)
+  );
+  const matchedTransactions = effectiveOrders.filter(
+    (o) =>
+      !uq ||
+      o.order_code.toLowerCase().includes(uq) ||
+      o.material_name_en.toLowerCase().includes(uq) ||
+      (o.supplier_name || '').toLowerCase().includes(uq) ||
+      (o.contractor_name || '').toLowerCase().includes(uq) ||
+      o.status.toLowerCase().includes(uq)
+  );
+
   return (
-    <div className="min-h-dvh w-full max-w-md mx-auto bg-[#07110D] text-slate-100 flex flex-col relative">
-      {/* Hidden Native iPhone Camera / Photo Input for PoD */}
+    <div className="min-h-dvh w-full max-w-md mx-auto bg-black text-[#F5F5F7] flex flex-col relative">
+      {/* Hidden Native iPhone Camera Input for PoD */}
       <input
         ref={podInputRef}
         type="file"
@@ -1304,12 +1743,12 @@ export default function KiramanApp() {
       />
 
       {/* ================================================================= */}
-      {/* STICKY TOP HEADER (iPhone Safe-Area Aware + Collapsible Demo Pill) */}
+      {/* STICKY APPLE TRANSLUCENT TOP BAR                                  */}
       {/* ================================================================= */}
-      <header className="sticky top-0 z-30 bg-[#07110D]/90 backdrop-blur-xl border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5">
+      <header className="sticky top-0 z-30 bg-[#161618]/85 backdrop-blur-2xl border-b border-white/[0.08] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-base shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FA243C] to-[#FF375F] flex items-center justify-center text-white font-black text-base shrink-0 shadow-md shadow-[#FA243C]/20">
               K
             </div>
             <div className="min-w-0">
@@ -1317,18 +1756,18 @@ export default function KiramanApp() {
                 <p className="text-xs font-bold text-white truncate">
                   {currentUser.full_name}
                 </p>
-                <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-[#FA243C]/20 text-[#FF375F] border border-[#FA243C]/30">
                   {userRole}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-[#8E8E93] truncate">
                 {currentUser.business_name}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Collapsible Demo Mode Chip */}
+            {/* Collapsible Demo Mode Pill */}
             <button
               type="button"
               onClick={() => {
@@ -1342,12 +1781,12 @@ export default function KiramanApp() {
               }}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border ${
                 presentationMode
-                  ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-inner'
-                  : 'bg-white/5 text-slate-300 border-white/10'
+                  ? 'bg-[#FA243C] text-white border-[#FF375F]'
+                  : 'bg-[#1C1C1E] text-[#8E8E93] border-white/[0.08]'
               } ${APPLE_BTN}`}
             >
               <Sparkles className="w-3 h-3" />
-              <span>{presentationMode ? 'Demo' : 'Demo'}</span>
+              <span>Demo</span>
               {presentationMode &&
                 (demoControlsOpen ? (
                   <ChevronUp className="w-3 h-3" />
@@ -1356,27 +1795,27 @@ export default function KiramanApp() {
                 ))}
             </button>
 
-            {/* Switch User / Return to Launch Screen */}
+            {/* Switch Role / Log Out */}
             <button
               type="button"
               onClick={() => {
                 triggerFeedback('tap');
                 logoutProfile();
               }}
-              title="Switch Role / Launch Screen"
-              className={`p-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 ${APPLE_BTN}`}
+              title="Sign Out / Switch Account"
+              className={`p-2 rounded-xl bg-[#1C1C1E] border border-white/[0.08] text-[#F5F5F7] ${APPLE_BTN}`}
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Collapsible Demo Mode Drawer (Compact, never covers footer buttons) */}
+        {/* Collapsible Demo Controls Drawer */}
         {presentationMode && demoControlsOpen && (
-          <div className="mt-2.5 p-3 rounded-2xl bg-[#131A10] border border-amber-400/35 shadow-xl">
+          <div className="mt-2.5 p-3 rounded-2xl bg-[#1C1C1E] border border-[#FA243C]/40 shadow-2xl">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-amber-300">
-                Interactive Demo Controls
+              <span className="text-[11px] font-bold text-[#FF375F]">
+                Interactive Demo Scenarios
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -1386,7 +1825,7 @@ export default function KiramanApp() {
                     setPresentationMode(false);
                     setDemoControlsOpen(false);
                   }}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30 ${APPLE_BTN}`}
+                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#2C2C2E] text-[#FF453A] ${APPLE_BTN}`}
                 >
                   Exit Demo
                 </button>
@@ -1396,7 +1835,7 @@ export default function KiramanApp() {
                     triggerFeedback('tap');
                     setDemoControlsOpen(false);
                   }}
-                  className={`p-1 rounded-lg bg-white/5 text-slate-300 ${APPLE_BTN}`}
+                  className={`p-1 rounded-lg bg-[#2C2C2E] text-white ${APPLE_BTN}`}
                 >
                   <ChevronUp className="w-3.5 h-3.5" />
                 </button>
@@ -1418,8 +1857,8 @@ export default function KiramanApp() {
                     onClick={() => handleRunDemoScenario(btn.id)}
                     className={`px-2.5 py-2 rounded-xl text-[11px] font-bold text-left border ${
                       selected
-                        ? 'bg-amber-400 text-slate-950 border-amber-200 ring-2 ring-amber-300/50 shadow-inner'
-                        : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+                        ? 'bg-[#FA243C] text-white border-[#FF375F] ring-2 ring-[#FF375F]/40'
+                        : 'bg-[#2C2C2E] text-[#F5F5F7] border-white/[0.06]'
                     } ${APPLE_BTN}`}
                   >
                     {btn.label}
@@ -1432,26 +1871,26 @@ export default function KiramanApp() {
       </header>
 
       {/* ================================================================= */}
-      {/* FEEDBACK BANNER                                                   */}
+      {/* APPLE NOTIFICATION BANNER                                         */}
       {/* ================================================================= */}
       {banner && (
         <div className="px-4 pt-3">
           <div
             className={`p-3.5 rounded-2xl border flex items-start justify-between gap-2.5 ${
               banner.type === 'success'
-                ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100'
-                : 'bg-rose-950/90 border-rose-500/50 text-rose-100'
+                ? 'bg-[#1C1C1E] border-[#30D158]/50 text-white'
+                : 'bg-[#1C1C1E] border-[#FF453A]/60 text-white'
             }`}
           >
             <div className="flex items-start gap-2.5 min-w-0">
               {banner.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#30D158] shrink-0 mt-0.5" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[#FF453A] shrink-0 mt-0.5" />
               )}
               <div className="min-w-0">
                 <p className="text-xs font-bold">{banner.title}</p>
-                <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                <p className="text-[11px] text-[#8E8E93] mt-0.5 leading-snug">
                   {banner.detail}
                 </p>
               </div>
@@ -1459,7 +1898,7 @@ export default function KiramanApp() {
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className={`p-1 rounded-lg bg-white/10 shrink-0 ${APPLE_BTN}`}
+              className={`p-1 rounded-lg bg-[#2C2C2E] text-[#8E8E93] shrink-0 ${APPLE_BTN}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1468,25 +1907,42 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MAIN SCROLLABLE CONTENT (Cleared above fixed bottom footer)       */}
+      {/* MAIN SCROLLABLE CONTENT                                           */}
       {/* ================================================================= */}
-      <main className="flex-1 px-4 pt-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] space-y-4">
+      <main className="flex-1 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-4">
         {/* --------------------------------------------------------------- */}
-        {/* TAB 1: HOME SCREEN (Marketplace Card + Hire Contractor + Wallet)*/}
+        {/* TAB 1: HOME (Marketplace Card + Hire Contractor Card + Wallet)  */}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'home' && (
           <>
-            {/* Active Project Selector Strip */}
-            <div className="p-3.5 rounded-2xl bg-[#0D1B15] border border-white/10 flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white">
+                Home
+              </h1>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerFeedback('tap');
+                  setNewProjectOpen(true);
+                }}
+                className={`px-3 py-1.5 rounded-full bg-[#1C1C1E] border border-white/[0.08] text-[#FF375F] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Site</span>
+              </button>
+            </div>
+
+            {/* Active Project Pill Card */}
+            <div className="p-4 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF375F]">
                   Active Site
                 </span>
-                <p className="text-sm font-bold text-white truncate">
+                <p className="text-sm font-bold text-white truncate mt-0.5">
                   {activeProj ? activeProj.name_en : 'No Project Selected'}
                 </p>
                 {activeProj && (
-                  <p className="text-[11px] text-slate-400 truncate">
+                  <p className="text-xs text-[#8E8E93] truncate">
                     Escrow Vault: {formatPKR(activeProj.escrow_balance)}
                   </p>
                 )}
@@ -1495,159 +1951,147 @@ export default function KiramanApp() {
                 type="button"
                 onClick={() => {
                   triggerFeedback('tap');
-                  setNewProjectOpen(true);
+                  setActiveTab('project');
                 }}
-                className={`px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+                className={`px-3 py-2 rounded-xl bg-[#2C2C2E] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Site</span>
+                Vault
               </button>
             </div>
 
-            {/* TWO PRIMARY HERO CARDS: MARKETPLACE & HIRE CONTRACTOR */}
-            <div className="grid grid-cols-1 gap-3.5">
-              {/* 1. Material Marketplace Card */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerFeedback('tap');
-                  setMarketplaceOpen(true);
-                }}
-                className={`w-full text-left p-5 rounded-3xl bg-gradient-to-br from-[#0F291E] via-[#0B1E17] to-[#08140F] border border-emerald-500/30 shadow-lg relative overflow-hidden ${APPLE_BTN}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
-                    <Store className="w-6 h-6" />
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500 text-slate-950">
-                    BOQ RATE-LOCKED
-                  </span>
+            {/* 1. MATERIAL MARKETPLACE CARD (Opens OLX / Amazon Storefront UI) */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerFeedback('tap');
+                setSelectedSupplierId('ALL');
+                setMarketCategory('ALL');
+                setMarketplaceOpen(true);
+              }}
+              className={`w-full text-left p-5 rounded-3xl bg-gradient-to-br from-[#2A1219] via-[#1C1C1E] to-[#141416] border border-[#FA243C]/35 shadow-xl ${APPLE_BTN}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#FA243C] flex items-center justify-center text-white shrink-0 shadow-lg shadow-[#FA243C]/30">
+                  <Store className="w-6 h-6" />
                 </div>
-                <h2 className="mt-4 text-lg font-extrabold text-white">
-                  Material Marketplace
-                </h2>
-                <p className="mt-1 text-xs text-slate-300/85 leading-relaxed">
-                  Order Cement, Grade-60 Rebar, Bricks & Sand at locked supplier depot rates with automatic escrow protection.
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
-                  <span>Browse {effectiveListings.length} Verified Materials</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
-              </button>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#FA243C]/20 text-[#FF375F] border border-[#FA243C]/35">
+                  {suppliersList.length} VERIFIED DEPOTS
+                </span>
+              </div>
+              <h2 className="mt-4 text-lg font-extrabold text-white">
+                Material Marketplace
+              </h2>
+              <p className="mt-1 text-xs text-[#AEAEB2] leading-relaxed">
+                Browse supplier storefronts, compare BOQ rate-locked Cement, Rebar & Bricks, and contact depots directly.
+              </p>
+              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#FF375F]">
+                <span>Explore {effectiveListings.length} Materials & Storefronts</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+            </button>
 
-              {/* 2. Hire Contractor Card */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerFeedback('tap');
-                  setHireContractorOpen(true);
-                }}
-                className={`w-full text-left p-5 rounded-3xl bg-gradient-to-br from-[#231B0E] via-[#17140D] to-[#0D1310] border border-amber-500/30 shadow-lg relative overflow-hidden ${APPLE_BTN}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
-                    <UserPlus className="w-6 h-6" />
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
-                    PEC VERIFIED
-                  </span>
+            {/* 2. HIRE A CONTRACTOR CARD (Opens Fiverr-Style Directory) */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerFeedback('tap');
+                setHireContractorOpen(true);
+              }}
+              className={`w-full text-left p-5 rounded-3xl bg-[#1C1C1E] border border-white/[0.08] shadow-xl ${APPLE_BTN}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#2C2C2E] flex items-center justify-center text-[#FF9F0A] shrink-0">
+                  <UserPlus className="w-6 h-6" />
                 </div>
-                <h2 className="mt-4 text-lg font-extrabold text-white">
-                  Hire a Contractor
-                </h2>
-                <p className="mt-1 text-xs text-slate-300/85 leading-relaxed">
-                  Assign a vetted civil & structural contractor to your site with GPS-enforced Proof of Delivery.
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                  <span>
-                    {activeProj?.assigned_contractor_name
-                      ? `Assigned: ${activeProj.assigned_contractor_name}`
-                      : `View ${contractorsList.length} Verified Contractors`}
-                  </span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
-              </button>
-            </div>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#FF9F0A]/15 text-[#FF9F0A] border border-[#FF9F0A]/30">
+                  PEC LICENSED
+                </span>
+              </div>
+              <h2 className="mt-4 text-lg font-extrabold text-white">
+                Hire a Contractor
+              </h2>
+              <p className="mt-1 text-xs text-[#AEAEB2] leading-relaxed">
+                Compare verified civil contractors with ratings, completed project portfolios, and direct Call or WhatsApp links.
+              </p>
+              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#FF9F0A]">
+                <span>
+                  {activeProj?.assigned_contractor_name
+                    ? `Current: ${activeProj.assigned_contractor_name}`
+                    : `Browse ${contractorsList.length} Contractor Profiles`}
+                </span>
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+            </button>
 
             {/* CONTRACTOR / SUPPLIER WALLET & RECEIVED TRANSACTIONS */}
             {(isContractor || isSupplier) && (
-              <div className="p-4 rounded-3xl bg-[#0D1B15] border border-emerald-500/25 space-y-3">
+              <div className="p-4 rounded-3xl bg-[#1C1C1E] border border-white/[0.08] space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#30D158]/15 flex items-center justify-center text-[#30D158]">
                       <Wallet className="w-4 h-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-extrabold text-white">
                         {isContractor ? 'Contractor Wallet' : 'Supplier Settlement Wallet'}
                       </h3>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-[#8E8E93]">
                         Verified payouts & escrowed milestones
                       </p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                    LIVE PKR
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#30D158]/15 text-[#30D158]">
+                    PKR
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-2xl bg-black/30 border border-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                  <div className="p-3 rounded-2xl bg-[#2C2C2E]">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8E8E93] font-bold">
                       {isContractor ? 'Received Payouts' : 'Total Settled'}
                     </p>
-                    <p className="mt-1 text-base font-extrabold text-emerald-300">
+                    <p className="mt-1 text-base font-extrabold text-[#30D158]">
                       {formatPKR(
                         isContractor
                           ? walletStats.contractorEarnings
                           : walletStats.totalSettled
                       )}
                     </p>
-                    {isContractor && (
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        On {formatPKR(walletStats.totalSettled)} verified volume
-                      </p>
-                    )}
                   </div>
-                  <div className="p-3 rounded-2xl bg-black/30 border border-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                  <div className="p-3 rounded-2xl bg-[#2C2C2E]">
+                    <p className="text-[10px] uppercase tracking-wider text-[#8E8E93] font-bold">
                       In Escrow Pipeline
                     </p>
-                    <p className="mt-1 text-base font-extrabold text-amber-300">
+                    <p className="mt-1 text-base font-extrabold text-[#FF9F0A]">
                       {formatPKR(walletStats.totalEscrowed)}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      {walletStats.escrowedOrders.length} active orders
                     </p>
                   </div>
                 </div>
 
-                {/* Received Transactions List */}
                 <div className="space-y-2 pt-1">
-                  <p className="text-[11px] font-bold text-slate-300">
+                  <p className="text-[11px] font-bold text-[#AEAEB2]">
                     Received Transactions ({walletStats.settledOrders.length})
                   </p>
                   {walletStats.settledOrders.length === 0 ? (
-                    <p className="text-xs text-slate-400 bg-black/25 p-3 rounded-xl border border-white/5">
-                      No completed payouts yet. Once Owner verifies site PoD photos, settled transactions appear here with shareable receipts.
+                    <p className="text-xs text-[#8E8E93] bg-[#2C2C2E]/60 p-3 rounded-xl">
+                      No completed payouts yet. Verified PoD deliveries appear here with shareable receipts.
                     </p>
                   ) : (
                     walletStats.settledOrders.slice(0, 4).map((ord) => (
                       <div
                         key={ord.id}
-                        className="p-3 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"
+                        className="p-3 rounded-2xl bg-[#2C2C2E] flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate">
                             {ord.order_code} • {ord.material_name_en}
                           </p>
-                          <p className="text-[11px] text-emerald-300 font-semibold">
+                          <p className="text-[11px] text-[#30D158] font-semibold">
                             +{formatPKR(
                               isContractor
                                 ? Math.round(Number(ord.settled_amount ?? ord.total_cost) * 0.12)
                                 : ord.settled_amount ?? ord.total_cost
-                            )}{' '}
-                            Settled
+                            )}
                           </p>
                         </div>
                         <button
@@ -1656,7 +2100,7 @@ export default function KiramanApp() {
                             triggerFeedback('tap');
                             setReceiptOrder(ord);
                           }}
-                          className={`px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+                          className={`px-2.5 py-1.5 rounded-xl bg-[#FA243C] text-white text-[11px] font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
                         >
                           <Receipt className="w-3.5 h-3.5" />
                           <span>Receipt</span>
@@ -1667,33 +2111,22 @@ export default function KiramanApp() {
                 </div>
               </div>
             )}
-
-            {/* Quick Action Jump to Project Vault */}
-            <button
-              type="button"
-              onClick={() => {
-                triggerFeedback('tap');
-                setActiveTab('project');
-              }}
-              className={`w-full p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between text-xs font-bold text-slate-200 ${APPLE_BTN}`}
-            >
-              <span>
-                Open Project Vault & Active Orders ({projectOrders.length})
-              </span>
-              <ArrowUpRight className="w-4 h-4 text-emerald-400" />
-            </button>
           </>
         )}
 
         {/* --------------------------------------------------------------- */}
-        {/* TAB 2: PROJECT VIEW (Budget & Vault + Current Orders + Progress)*/}
+        {/* TAB 2: PROJECT VIEW (Budget & Vault + Orders + Work Progress)   */}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'project' && (
           <>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+              Project
+            </h1>
+
             {!activeProj ? (
-              <div className="p-6 rounded-3xl bg-[#0D1B15] border border-white/10 text-center space-y-3">
+              <div className="p-6 rounded-3xl bg-[#1C1C1E] border border-white/[0.08] text-center space-y-3">
                 <p className="text-sm font-bold text-white">No Active Project</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#8E8E93]">
                   Create a project site and fund its escrow vault to begin.
                 </p>
                 <button
@@ -1702,14 +2135,14 @@ export default function KiramanApp() {
                     triggerFeedback('tap');
                     setNewProjectOpen(true);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+                  className={`px-4 py-2.5 rounded-2xl bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
                 >
                   + Create Project Vault
                 </button>
               </div>
             ) : (
               <>
-                {/* Project Switcher + Remove Project Header */}
+                {/* Project Switcher + Add + Remove Project */}
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={activeProj.id}
@@ -1717,7 +2150,7 @@ export default function KiramanApp() {
                       triggerFeedback('tap');
                       selectProject(e.target.value);
                     }}
-                    className="flex-1 bg-[#0D1B15] border border-white/15 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-400"
+                    className="flex-1 bg-[#1C1C1E] border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-[#FA243C]"
                   >
                     {effectiveProjects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1733,7 +2166,7 @@ export default function KiramanApp() {
                       setNewProjectOpen(true);
                     }}
                     title="New Project"
-                    className={`p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 ${APPLE_BTN}`}
+                    className={`p-2.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-[#FF375F] ${APPLE_BTN}`}
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -1745,78 +2178,75 @@ export default function KiramanApp() {
                       setDeleteProjectConfirm(true);
                     }}
                     title="Remove Project"
-                    className={`p-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-300 ${APPLE_BTN}`}
+                    className={`p-2.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-[#FF453A] ${APPLE_BTN}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
 
                 {/* BUDGET & ESCROW VAULT CARD */}
-                <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0F281E] via-[#0B1C15] to-[#08120E] border border-emerald-500/30 shadow-xl space-y-4">
+                <div className="p-5 rounded-3xl bg-[#1C1C1E] border border-white/[0.08] space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                        Project Escrow Vault
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF375F]">
+                        Escrow Vault
                       </span>
                       <h2 className="text-base font-extrabold text-white mt-0.5">
                         {activeProj.name_en}
                       </h2>
-                      <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-emerald-400" />
+                      <p className="text-[11px] text-[#8E8E93] flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-[#FF375F]" />
                         {activeProj.location_label || 'GPS Geofenced Site'}
                       </p>
                     </div>
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-[#2C2C2E] flex items-center justify-center text-[#FF375F] shrink-0">
                       <Lock className="w-5 h-5" />
                     </div>
                   </div>
 
-                  {/* Budget Numbers */}
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="p-2.5 rounded-2xl bg-black/35 border border-white/10">
-                      <p className="text-[10px] text-slate-400">Total Budget</p>
+                    <div className="p-2.5 rounded-2xl bg-[#2C2C2E]">
+                      <p className="text-[10px] text-[#8E8E93]">Total Budget</p>
                       <p className="text-xs font-extrabold text-white mt-0.5">
                         {formatPKR(budgetTotal)}
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-2xl bg-black/35 border border-emerald-500/25">
-                      <p className="text-[10px] text-emerald-300">Vault Balance</p>
-                      <p className="text-xs font-extrabold text-emerald-300 mt-0.5">
+                    <div className="p-2.5 rounded-2xl bg-[#2C2C2E]">
+                      <p className="text-[10px] text-[#30D158]">Vault Balance</p>
+                      <p className="text-xs font-extrabold text-[#30D158] mt-0.5">
                         {formatPKR(escrowBal)}
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-2xl bg-black/35 border border-white/10">
-                      <p className="text-[10px] text-slate-400">Disbursed</p>
-                      <p className="text-xs font-extrabold text-amber-300 mt-0.5">
+                    <div className="p-2.5 rounded-2xl bg-[#2C2C2E]">
+                      <p className="text-[10px] text-[#FF9F0A]">Disbursed</p>
+                      <p className="text-xs font-extrabold text-[#FF9F0A] mt-0.5">
                         {formatPKR(disbursedBal)}
                       </p>
                     </div>
                   </div>
 
-                  {/* Utilization Progress Bar */}
                   <div>
                     <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-slate-400">Work & Budget Disbursed</span>
-                      <span className="font-bold text-emerald-300">{spentPct}%</span>
+                      <span className="text-[#8E8E93]">Work & Budget Disbursed</span>
+                      <span className="font-bold text-white">{spentPct}%</span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-[#2C2C2E] overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-300"
+                        className="h-full bg-gradient-to-r from-[#FA243C] to-[#FF375F] rounded-full transition-all duration-300"
                         style={{ width: `${spentPct}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* Work Done So Far Summary */}
-                  <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="bg-white/5 rounded-xl p-2.5">
-                      <span className="text-slate-400 block">Verified Deliveries</span>
+                  <div className="pt-2 border-t border-white/[0.08] grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="bg-[#2C2C2E]/70 rounded-xl p-2.5">
+                      <span className="text-[#8E8E93] block">Verified Deliveries</span>
                       <span className="font-extrabold text-white text-sm">
                         {projectOrders.filter((o) => o.status === 'PAID').length} Completed
                       </span>
                     </div>
-                    <div className="bg-white/5 rounded-xl p-2.5">
-                      <span className="text-slate-400 block">Assigned Contractor</span>
+                    <div className="bg-[#2C2C2E]/70 rounded-xl p-2.5">
+                      <span className="text-[#8E8E93] block">Assigned Contractor</span>
                       <span className="font-extrabold text-white text-xs truncate block mt-0.5">
                         {activeProj.assigned_contractor_name || 'Unassigned'}
                       </span>
@@ -1824,7 +2254,7 @@ export default function KiramanApp() {
                   </div>
                 </div>
 
-                {/* CURRENT ORDER REQUESTS UNDERNEATH VAULT */}
+                {/* CURRENT ORDER REQUESTS */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-extrabold text-white">
@@ -1836,15 +2266,15 @@ export default function KiramanApp() {
                         triggerFeedback('tap');
                         setMarketplaceOpen(true);
                       }}
-                      className={`px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+                      className={`px-3 py-1.5 rounded-full bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
                     >
                       + Order Material
                     </button>
                   </div>
 
                   {projectOrders.length === 0 ? (
-                    <div className="p-5 rounded-2xl bg-[#0D1B15] border border-white/10 text-center text-xs text-slate-400">
-                      No order requests yet. Tap <strong className="text-emerald-300">+ Order Material</strong> to requisition supplies.
+                    <div className="p-5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-center text-xs text-[#8E8E93]">
+                      No order requests yet. Tap <strong className="text-[#FF375F]">+ Order Material</strong> to requisition supplies.
                     </div>
                   ) : (
                     projectOrders.map((order) => {
@@ -1858,23 +2288,23 @@ export default function KiramanApp() {
                           key={order.id}
                           className={`p-4 rounded-2xl border space-y-3 ${
                             isFlagged
-                              ? 'bg-rose-950/35 border-rose-500/45'
-                              : 'bg-[#0D1B15] border-white/10'
+                              ? 'bg-[#2A1215] border-[#FF453A]/50'
+                              : 'bg-[#1C1C1E] border-white/[0.08]'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-extrabold text-emerald-300">
+                                <span className="text-xs font-extrabold text-[#FF375F]">
                                   {order.order_code}
                                 </span>
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                     isFlagged
-                                      ? 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                                      ? 'bg-[#FF453A]/20 text-[#FF453A]'
                                       : order.status === 'PAID'
-                                      ? 'bg-emerald-500/20 text-emerald-300'
-                                      : 'bg-amber-500/20 text-amber-300'
+                                      ? 'bg-[#30D158]/20 text-[#30D158]'
+                                      : 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
                                   }`}
                                 >
                                   {order.status.replace('_', ' ')}
@@ -1884,15 +2314,14 @@ export default function KiramanApp() {
                                 {order.ordered_qty} {order.unit_en} •{' '}
                                 {order.material_name_en}
                               </p>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-[#8E8E93]">
                                 Supplier: {order.supplier_name} •{' '}
-                                <strong className="text-slate-200">
+                                <strong className="text-white">
                                   {formatPKR(order.total_cost)}
                                 </strong>
                               </p>
                             </div>
 
-                            {/* Photo Thumbnail Preview if Contractor sent PoD */}
                             {(photoUrl ||
                               order.status === 'POD_UPLOADED' ||
                               order.status === 'PAID' ||
@@ -1904,7 +2333,7 @@ export default function KiramanApp() {
                                   setShowFlagForm(false);
                                   setInspectOrder(order);
                                 }}
-                                className={`w-14 h-14 rounded-xl overflow-hidden border border-emerald-400/40 bg-black/50 flex flex-col items-center justify-center shrink-0 relative ${APPLE_BTN}`}
+                                className={`w-14 h-14 rounded-xl overflow-hidden border border-white/15 bg-[#2C2C2E] flex flex-col items-center justify-center shrink-0 ${APPLE_BTN}`}
                               >
                                 {photoUrl ? (
                                   // eslint-disable-next-line @next/next/no-img-element
@@ -1915,8 +2344,8 @@ export default function KiramanApp() {
                                   />
                                 ) : (
                                   <>
-                                    <Camera className="w-4 h-4 text-emerald-300" />
-                                    <span className="text-[9px] text-emerald-200 font-bold mt-0.5">
+                                    <Camera className="w-4 h-4 text-[#FF375F]" />
+                                    <span className="text-[9px] text-white font-bold mt-0.5">
                                       Inspect
                                     </span>
                                   </>
@@ -1925,7 +2354,6 @@ export default function KiramanApp() {
                             )}
                           </div>
 
-                          {/* 4-Stage Progress Bar */}
                           {!isFlagged && (
                             <div className="grid grid-cols-4 gap-1">
                               {['Approved', 'Escrow', 'Transit', 'Paid'].map(
@@ -1934,13 +2362,13 @@ export default function KiramanApp() {
                                     <div
                                       className={`h-1.5 rounded-full ${
                                         step > idx
-                                          ? 'bg-emerald-400'
+                                          ? 'bg-[#30D158]'
                                           : step === idx
-                                          ? 'bg-amber-400'
-                                          : 'bg-white/10'
+                                          ? 'bg-[#FA243C]'
+                                          : 'bg-[#2C2C2E]'
                                       }`}
                                     />
-                                    <p className="text-[9px] text-slate-400 text-center">
+                                    <p className="text-[9px] text-[#8E8E93] text-center">
                                       {label}
                                     </p>
                                   </div>
@@ -1949,48 +2377,43 @@ export default function KiramanApp() {
                             </div>
                           )}
 
-                          {/* ROLE-SPECIFIC ACTION BUTTONS */}
                           <div className="flex flex-wrap gap-2 pt-1">
-                            {/* Owner approves pending requisition */}
                             {isOwner && order.status === 'PENDING_APPROVAL' && (
                               <button
                                 type="button"
                                 disabled={busy}
                                 onClick={() => handleOwnerApproveEscrow(order)}
-                                className={`flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+                                className={`flex-1 py-2.5 px-3 rounded-xl bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
                               >
                                 Approve & Lock Escrow ({formatPKR(order.total_cost)})
                               </button>
                             )}
 
-                            {/* Supplier dispatches escrowed order */}
                             {(isSupplier || presentationMode) &&
                               order.status === 'IN_ESCROW' && (
                                 <button
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleSupplierDispatch(order)}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-sky-400 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A84FF] text-white text-xs font-extrabold ${APPLE_BTN}`}
                                 >
                                   Dispatch Material & Issue Waybill
                                 </button>
                               )}
 
-                            {/* Contractor captures live site PoD photo */}
                             {(isContractor || presentationMode) &&
                               order.status === 'DISPATCHED' && (
                                 <button
                                   type="button"
                                   disabled={busy}
                                   onClick={() => triggerPodCamera(order)}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#FF9F0A] text-black text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                                 >
                                   <Camera className="w-4 h-4" />
                                   <span>Capture Site PoD Photo</span>
                                 </button>
                               )}
 
-                            {/* Owner Views Sent Photo & Either Verifies or Red Flags */}
                             {order.status === 'POD_UPLOADED' && (
                               <>
                                 <button
@@ -2000,7 +2423,7 @@ export default function KiramanApp() {
                                     setShowFlagForm(false);
                                     setInspectOrder(order);
                                   }}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#30D158] text-black text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                                 >
                                   <Eye className="w-4 h-4" />
                                   <span>View Photo & Verify</span>
@@ -2013,7 +2436,7 @@ export default function KiramanApp() {
                                       setShowFlagForm(true);
                                       setInspectOrder(order);
                                     }}
-                                    className={`py-2.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
+                                    className={`py-2.5 px-3 rounded-xl bg-[#FF453A]/20 border border-[#FF453A]/40 text-[#FF453A] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
                                   >
                                     <Flag className="w-3.5 h-3.5" />
                                     <span>Red Flag</span>
@@ -2022,7 +2445,6 @@ export default function KiramanApp() {
                               </>
                             )}
 
-                            {/* Shareable Receipt on Paid / Escrowed Transactions */}
                             {(order.status === 'PAID' ||
                               order.status === 'IN_ESCROW' ||
                               order.status === 'DISPATCHED') && (
@@ -2032,9 +2454,9 @@ export default function KiramanApp() {
                                   triggerFeedback('tap');
                                   setReceiptOrder(order);
                                 }}
-                                className={`py-2 px-3 rounded-xl bg-white/10 border border-white/15 text-slate-100 text-xs font-bold flex items-center gap-1.5 ${APPLE_BTN}`}
+                                className={`py-2 px-3 rounded-xl bg-[#2C2C2E] text-white text-xs font-bold flex items-center gap-1.5 ${APPLE_BTN}`}
                               >
-                                <Receipt className="w-3.5 h-3.5 text-emerald-300" />
+                                <Receipt className="w-3.5 h-3.5 text-[#FF375F]" />
                                 <span>Receipt</span>
                               </button>
                             )}
@@ -2054,32 +2476,38 @@ export default function KiramanApp() {
         {/* --------------------------------------------------------------- */}
         {activeTab === 'history' && (
           <>
-            {/* Site Photos Sent by Contractor Gallery */}
+            <div className="flex items-center justify-between">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white">
+                History
+              </h1>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerFeedback('tap');
+                  void refresh();
+                }}
+                className={`p-2 rounded-full bg-[#1C1C1E] border border-white/[0.08] text-white ${APPLE_BTN}`}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Site Photos Sent by Contractor */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-white">
-                  Contractor Site Photos ({
-                    effectiveOrders.filter(
-                      (o) =>
-                        podPhotoMap[o.id] ||
-                        podPhotoMap[o.order_code] ||
-                        o.status === 'POD_UPLOADED' ||
-                        o.status === 'PAID' ||
-                        o.status === 'FLAGGED'
-                    ).length
-                  })
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerFeedback('tap');
-                    void refresh();
-                  }}
-                  className={`p-1.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 ${APPLE_BTN}`}
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <h2 className="text-sm font-extrabold text-white">
+                Contractor Site Photos (
+                {
+                  effectiveOrders.filter(
+                    (o) =>
+                      podPhotoMap[o.id] ||
+                      podPhotoMap[o.order_code] ||
+                      o.status === 'POD_UPLOADED' ||
+                      o.status === 'PAID' ||
+                      o.status === 'FLAGGED'
+                  ).length
+                }
+                )
+              </h2>
 
               {effectiveOrders.filter(
                 (o) =>
@@ -2089,8 +2517,8 @@ export default function KiramanApp() {
                   o.status === 'PAID' ||
                   o.status === 'FLAGGED'
               ).length === 0 ? (
-                <div className="p-4 rounded-2xl bg-[#0D1B15] border border-white/10 text-xs text-slate-400">
-                  No site delivery photos uploaded yet. When the contractor uploads Proof of Delivery photos, they appear here for Owner inspection & red-flagging.
+                <div className="p-4 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-[#8E8E93]">
+                  No site delivery photos uploaded yet.
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2.5">
@@ -2114,9 +2542,9 @@ export default function KiramanApp() {
                             setShowFlagForm(false);
                             setInspectOrder(ord);
                           }}
-                          className={`text-left rounded-2xl overflow-hidden bg-[#0D1B15] border border-white/10 flex flex-col ${APPLE_BTN}`}
+                          className={`text-left rounded-2xl overflow-hidden bg-[#1C1C1E] border border-white/[0.08] flex flex-col ${APPLE_BTN}`}
                         >
-                          <div className="h-28 w-full bg-black/50 flex items-center justify-center relative">
+                          <div className="h-28 w-full bg-[#2C2C2E] flex items-center justify-center relative">
                             {img ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -2126,8 +2554,8 @@ export default function KiramanApp() {
                               />
                             ) : (
                               <div className="text-center p-2">
-                                <Camera className="w-5 h-5 text-emerald-300 mx-auto" />
-                                <span className="text-[10px] text-slate-300 block mt-1">
+                                <Camera className="w-5 h-5 text-[#FF375F] mx-auto" />
+                                <span className="text-[10px] text-[#AEAEB2] block mt-1">
                                   GPS & dHash Record
                                 </span>
                               </div>
@@ -2135,10 +2563,10 @@ export default function KiramanApp() {
                             <span
                               className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
                                 ord.status === 'FLAGGED'
-                                  ? 'bg-rose-500 text-white'
+                                  ? 'bg-[#FF453A] text-white'
                                   : ord.status === 'PAID'
-                                  ? 'bg-emerald-500 text-slate-950'
-                                  : 'bg-amber-400 text-slate-950'
+                                  ? 'bg-[#30D158] text-black'
+                                  : 'bg-[#FF9F0A] text-black'
                               }`}
                             >
                               {ord.status === 'FLAGGED'
@@ -2152,7 +2580,7 @@ export default function KiramanApp() {
                             <p className="text-xs font-bold text-white truncate">
                               {ord.order_code}
                             </p>
-                            <p className="text-[10px] text-slate-400 truncate">
+                            <p className="text-[10px] text-[#8E8E93] truncate">
                               {ord.material_name_en}
                             </p>
                           </div>
@@ -2163,34 +2591,34 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Transaction History Ledger */}
+            {/* Transaction Ledger */}
             <div className="space-y-2.5">
               <h3 className="text-sm font-extrabold text-white">
                 Transaction History ({effectiveOrders.length})
               </h3>
               {effectiveOrders.length === 0 ? (
-                <div className="p-4 rounded-2xl bg-[#0D1B15] border border-white/10 text-xs text-slate-400">
+                <div className="p-4 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-[#8E8E93]">
                   No transactions recorded yet.
                 </div>
               ) : (
                 effectiveOrders.map((ord) => (
                   <div
                     key={ord.id}
-                    className="p-3.5 rounded-2xl bg-[#0D1B15] border border-white/10 flex items-center justify-between gap-2.5"
+                    className="p-3.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-extrabold text-white">
                           {ord.order_code}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-[#8E8E93]">
                           • {ord.status.replace('_', ' ')}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-300 truncate mt-0.5">
+                      <p className="text-xs text-[#AEAEB2] truncate mt-0.5">
                         {ord.ordered_qty} {ord.unit_en} {ord.material_name_en}
                       </p>
-                      <p className="text-xs font-extrabold text-emerald-300 mt-0.5">
+                      <p className="text-xs font-extrabold text-[#30D158] mt-0.5">
                         {formatPKR(ord.settled_amount ?? ord.total_cost)}
                       </p>
                     </div>
@@ -2201,7 +2629,7 @@ export default function KiramanApp() {
                         triggerFeedback('tap');
                         setReceiptOrder(ord);
                       }}
-                      className={`px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+                      className={`px-3 py-2 rounded-xl bg-[#2C2C2E] text-[#FF375F] text-xs font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
                     >
                       <Receipt className="w-3.5 h-3.5" />
                       <span>Receipt</span>
@@ -2211,26 +2639,26 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Security & Red-Flag Audit Trail */}
+            {/* Security & Red-Flag Log */}
             {visibleSecurityLogs.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-sm font-extrabold text-rose-300">
-                  Security & Red-Flag Log ({visibleSecurityLogs.length})
+                <h3 className="text-sm font-extrabold text-[#FF453A]">
+                  Security & Red-Flag Audit ({visibleSecurityLogs.length})
                 </h3>
                 {visibleSecurityLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-3.5 rounded-2xl bg-rose-950/30 border border-rose-500/35 space-y-1"
+                    className="p-3.5 rounded-2xl bg-[#2A1215] border border-[#FF453A]/35 space-y-1"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold text-rose-300 uppercase">
+                      <span className="text-[10px] font-extrabold text-[#FF453A] uppercase">
                         {log.violation_code.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-[#8E8E93]">
                         {log.actor_name}
                       </span>
                     </div>
-                    <p className="text-xs text-rose-100/90 leading-snug">
+                    <p className="text-xs text-[#F5F5F7] leading-snug">
                       {log.summary_en}
                     </p>
                   </div>
@@ -2239,17 +2667,231 @@ export default function KiramanApp() {
             )}
           </>
         )}
+
+        {/* --------------------------------------------------------------- */}
+        {/* TAB 4: UNIVERSAL SEARCH (Contractors, Suppliers, Materials, Txns)*/}
+        {/* --------------------------------------------------------------- */}
+        {activeTab === 'search' && (
+          <>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+              Search
+            </h1>
+
+            {/* Apple Music Style Search Field */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Contractors, Suppliers, Materials, Receipts..."
+                value={globalSearchQuery}
+                onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-9 py-3 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] text-xs text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#FA243C]"
+              />
+              {globalSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Scope Filter Pills */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'materials', label: `Materials (${matchedMaterials.length})` },
+                  { id: 'suppliers', label: `Suppliers (${matchedSuppliers.length})` },
+                  { id: 'contractors', label: `Contractors (${matchedContractors.length})` },
+                  { id: 'transactions', label: `Receipts (${matchedTransactions.length})` },
+                ] as const
+              ).map((chip) => {
+                const active = searchScope === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => {
+                      triggerFeedback('tap');
+                      setSearchScope(chip.id);
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                      active
+                        ? 'bg-[#FA243C] text-white'
+                        : 'bg-[#1C1C1E] text-[#8E8E93] border border-white/[0.08]'
+                    } ${APPLE_BTN}`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search Results: Materials */}
+            {(searchScope === 'all' || searchScope === 'materials') &&
+              matchedMaterials.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#8E8E93]">
+                    Materials
+                  </h3>
+                  {matchedMaterials.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {item.name_en}
+                        </p>
+                        <p className="text-[11px] text-[#8E8E93] truncate">
+                          {item.supplier_name} • {formatPKR(item.locked_rate)} / {item.unit_en}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('tap');
+                          setSelectedListing(item);
+                          setOrderQty('50');
+                          setProposedRate(String(item.locked_rate));
+                          setMarketplaceOpen(true);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl bg-[#FA243C] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                      >
+                        Order
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {/* Search Results: Suppliers */}
+            {(searchScope === 'all' || searchScope === 'suppliers') &&
+              matchedSuppliers.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#8E8E93]">
+                    Suppliers & Depots
+                  </h3>
+                  {matchedSuppliers.map((sup) => (
+                    <div
+                      key={sup.id}
+                      className="p-3.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {sup.business_name}
+                        </p>
+                        <p className="text-[11px] text-[#8E8E93] truncate">
+                          {sup.full_name} • {sup.area || sup.city || 'Lahore'}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={`tel:${sup.phone || '+923008421904'}`}
+                          className={`p-2 rounded-xl bg-[#2C2C2E] text-white ${APPLE_BTN}`}
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerFeedback('tap');
+                            setSelectedSupplierId(sup.id);
+                            setMarketplaceOpen(true);
+                          }}
+                          className={`px-2.5 py-1.5 rounded-xl bg-[#2C2C2E] text-[#FF375F] text-xs font-bold ${APPLE_BTN}`}
+                        >
+                          Storefront
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {/* Search Results: Contractors */}
+            {(searchScope === 'all' || searchScope === 'contractors') &&
+              matchedContractors.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#8E8E93]">
+                    Contractors
+                  </h3>
+                  {matchedContractors.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-3.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {c.business_name}
+                        </p>
+                        <p className="text-[11px] text-[#8E8E93] truncate">
+                          {c.full_name} • {c.pec_category || 'PEC'} • ★ {c.rating || 4.8}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleHireContractor(c)}
+                        className={`px-3 py-1.5 rounded-xl bg-[#FA243C] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                      >
+                        Hire
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {/* Search Results: Transactions & Receipts */}
+            {(searchScope === 'all' || searchScope === 'transactions') &&
+              matchedTransactions.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#8E8E93]">
+                    Transactions & Receipts
+                  </h3>
+                  {matchedTransactions.map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="p-3.5 rounded-2xl bg-[#1C1C1E] border border-white/[0.08] flex items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {ord.order_code} • {ord.material_name_en}
+                        </p>
+                        <p className="text-[11px] text-[#30D158] font-semibold">
+                          {formatPKR(ord.settled_amount ?? ord.total_cost)} • {ord.status}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('tap');
+                          setReceiptOrder(ord);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl bg-[#2C2C2E] text-[#FF375F] text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                      >
+                        Receipt
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </>
+        )}
       </main>
 
       {/* ================================================================= */}
-      {/* FIXED 3-TAB BOTTOM FOOTER (Home • Project • History)              */}
+      {/* FIXED 4-TAB APPLE MUSIC FOOTER (Home • Project • History • Search)*/}
       {/* ================================================================= */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-[#091510]/95 backdrop-blur-xl border-t border-white/10 px-4 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-3 gap-2">
+      <nav className="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-[#161618]/90 backdrop-blur-2xl border-t border-white/[0.08] px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-4 gap-1.5">
           {[
             { id: 'home' as const, label: 'Home', Icon: HomeIcon },
             { id: 'project' as const, label: 'Project', Icon: FolderKanban },
             { id: 'history' as const, label: 'History', Icon: History },
+            { id: 'search' as const, label: 'Search', Icon: Search },
           ].map(({ id, label, Icon }) => {
             const isSelected = activeTab === id;
             return (
@@ -2260,14 +2902,14 @@ export default function KiramanApp() {
                   triggerFeedback('tap');
                   setActiveTab(id);
                 }}
-                className={`py-2 px-3 rounded-2xl flex flex-col items-center justify-center gap-1 border ${
+                className={`py-1.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ${
                   isSelected
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-300 font-extrabold shadow-inner'
-                    : 'bg-transparent text-slate-400 border-transparent hover:bg-white/5 font-semibold'
+                    ? 'bg-[#FA243C] text-white font-extrabold shadow-md shadow-[#FA243C]/25'
+                    : 'bg-transparent text-[#8E8E93] hover:text-white font-semibold'
                 } ${APPLE_BTN}`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[11px] leading-none">{label}</span>
+                <span className="text-[10px] leading-none">{label}</span>
               </button>
             );
           })}
@@ -2275,18 +2917,19 @@ export default function KiramanApp() {
       </nav>
 
       {/* ================================================================= */}
-      {/* MODAL 1: MATERIAL MARKETPLACE                                     */}
+      {/* MODAL 1: OLX / AMAZON STYLE MATERIAL MARKETPLACE & STOREFRONTS    */}
       {/* ================================================================= */}
       {marketplaceOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-3xl bg-[#0B1913] border border-white/15 p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1C1C1E] border border-white/15 p-4 space-y-4">
+            {/* Top Marketplace Header */}
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-white">
-                  BOQ Rate-Locked Marketplace
+                <h3 className="text-lg font-extrabold text-white">
+                  Kiraman Marketplace
                 </h3>
-                <p className="text-xs text-slate-400">
-                  Prices locked against inflation
+                <p className="text-[11px] text-[#8E8E93]">
+                  Direct Supplier Storefronts • BOQ Rate-Locked
                 </p>
               </div>
               <button
@@ -2296,62 +2939,238 @@ export default function KiramanApp() {
                   setSelectedListing(null);
                   setMarketplaceOpen(false);
                 }}
-                className={`p-2 rounded-xl bg-white/10 text-slate-200 ${APPLE_BTN}`}
+                className={`p-2 rounded-full bg-[#2C2C2E] text-white ${APPLE_BTN}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {!selectedListing ? (
-              <div className="space-y-2.5">
-                {effectiveListings.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-2xl bg-black/35 border border-white/10 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase text-emerald-400">
-                        {item.category} • {item.supplier_name}
-                      </span>
-                      <p className="text-sm font-bold text-white mt-0.5">
-                        {item.name_en}
-                      </p>
-                      <p className="text-xs font-extrabold text-emerald-300 mt-1">
-                        {formatPKR(item.locked_rate)}{' '}
-                        <span className="text-slate-400 font-normal">
-                          / {item.unit_en}
-                        </span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerFeedback('tap');
-                        setSelectedListing(item);
-                        setOrderQty('50');
-                        setProposedRate(String(item.locked_rate));
-                      }}
-                      className={`px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
-                    >
-                      Order
-                    </button>
+              <>
+                {/* Amazon/OLX Style Search Bar */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search cement, steel, bricks, or supplier..."
+                    value={marketQuery}
+                    onChange={(e) => setMarketQuery(e.target.value)}
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-xs text-white placeholder-[#8E8E93] focus:outline-none"
+                  />
+                </div>
+
+                {/* Supplier Storefronts Horizontal Strip */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#8E8E93]">
+                      Verified Supplier Storefronts ({suppliersList.length})
+                    </span>
+                    {selectedSupplierId !== 'ALL' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSupplierId('ALL')}
+                        className="text-[11px] font-bold text-[#FF375F]"
+                      >
+                        Show All Depots
+                      </button>
+                    )}
                   </div>
-                ))}
-              </div>
+
+                  <div className="flex gap-2.5 overflow-x-auto pb-1">
+                    {suppliersList.map((sup) => {
+                      const isStoreActive = selectedSupplierId === sup.id;
+                      const storeItemsCount = effectiveListings.filter(
+                        (l) => l.supplier_id === sup.id
+                      ).length;
+                      return (
+                        <div
+                          key={sup.id}
+                          className={`min-w-[235px] p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5 ${
+                            isStoreActive
+                              ? 'bg-[#2A1219] border-[#FA243C]'
+                              : 'bg-[#2C2C2E] border-white/[0.06]'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="px-2 py-0.5 rounded-md text-[9px] font-extrabold bg-[#FA243C]/20 text-[#FF375F]">
+                                VERIFIED DEPOT
+                              </span>
+                              <span className="text-[11px] font-bold text-[#FF9F0A] flex items-center gap-0.5">
+                                <Star className="w-3 h-3 fill-[#FF9F0A]" />
+                                {sup.rating || 4.9}
+                              </span>
+                            </div>
+                            <p className="text-xs font-extrabold text-white mt-1.5 truncate">
+                              {sup.business_name}
+                            </p>
+                            <p className="text-[11px] text-[#8E8E93] truncate">
+                              {sup.full_name} • {sup.area || sup.city || 'Lahore'}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerFeedback('tap');
+                                setSelectedSupplierId(
+                                  isStoreActive ? 'ALL' : sup.id
+                                );
+                              }}
+                              className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-extrabold ${
+                                isStoreActive
+                                  ? 'bg-[#FA243C] text-white'
+                                  : 'bg-black/40 text-white'
+                              } ${APPLE_BTN}`}
+                            >
+                              {isStoreActive
+                                ? 'Viewing Store'
+                                : `Storefront (${storeItemsCount})`}
+                            </button>
+                            <a
+                              href={`tel:${sup.phone || '+923008421904'}`}
+                              title="Call Supplier"
+                              className={`p-1.5 rounded-lg bg-black/40 text-white ${APPLE_BTN}`}
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                            </a>
+                            <a
+                              href={cleanWhatsAppUrl(
+                                sup.phone,
+                                `Assalam-o-Alaikum ${sup.business_name}, inquiring about construction materials on Kiraman.`
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="WhatsApp Supplier"
+                              className={`p-1.5 rounded-lg bg-[#30D158]/20 text-[#30D158] ${APPLE_BTN}`}
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Category Filter Tabs */}
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                  {marketCategories.map((cat) => {
+                    const active = marketCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('tap');
+                          setMarketCategory(cat);
+                        }}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                          active
+                            ? 'bg-[#FA243C] text-white'
+                            : 'bg-[#2C2C2E] text-[#8E8E93]'
+                        } ${APPLE_BTN}`}
+                      >
+                        {cat === 'ALL' ? 'All Categories' : cat}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* OLX / Amazon Product Listings Grid */}
+                <div className="grid grid-cols-1 gap-2.5">
+                  {filteredMarketListings.map((item) => {
+                    const supplierObj = suppliersList.find(
+                      (s) => s.id === item.supplier_id
+                    );
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 rounded-2xl bg-[#2C2C2E] border border-white/[0.06] space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-black/40 text-[#FF375F]">
+                                {item.category}
+                              </span>
+                              <span className="text-[10px] text-[#30D158] font-bold">
+                                In Stock ({item.stock_qty} {item.unit_en})
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-extrabold text-white mt-1.5">
+                              {item.name_en}
+                            </h4>
+                            <p className="text-[11px] text-[#8E8E93] mt-0.5">
+                              Sold by <strong className="text-white">{item.supplier_name}</strong> •{' '}
+                              {item.depot_area || 'Lahore'}
+                            </p>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <p className="text-base font-black text-white">
+                              {formatPKR(item.locked_rate)}
+                            </p>
+                            <p className="text-[10px] text-[#8E8E93]">
+                              per {item.unit_en}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1 border-t border-white/[0.06]">
+                          <a
+                            href={`tel:${supplierObj?.phone || '+923008421904'}`}
+                            className={`px-3 py-2 rounded-xl bg-black/40 text-white text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>Call</span>
+                          </a>
+                          <a
+                            href={cleanWhatsAppUrl(
+                              supplierObj?.phone,
+                              `Hi ${item.supplier_name}, I want to order ${item.name_en} (${formatPKR(item.locked_rate)}/${item.unit_en}) via Kiraman.`
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`px-3 py-2 rounded-xl bg-[#30D158]/20 text-[#30D158] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Chat</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerFeedback('tap');
+                              setSelectedListing(item);
+                              setOrderQty('50');
+                              setProposedRate(String(item.locked_rate));
+                            }}
+                            className={`flex-1 py-2 px-3 rounded-xl bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                          >
+                            Buy via Escrow
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
+              /* BOQ Rate-Locked Requisition Checkout Sheet */
               <form onSubmit={handlePlaceOrder} className="space-y-3.5">
-                <div className="p-3.5 rounded-2xl bg-emerald-950/50 border border-emerald-500/30">
+                <div className="p-3.5 rounded-2xl bg-[#2C2C2E] border border-[#FA243C]/35">
                   <p className="text-xs font-bold text-white">
                     {selectedListing.name_en}
                   </p>
-                  <p className="text-[11px] text-emerald-300 mt-0.5">
-                    Locked BOQ Ceiling: {formatPKR(selectedListing.locked_rate)} /{' '}
+                  <p className="text-[11px] text-[#FF375F] mt-0.5">
+                    Locked BOQ Rate: {formatPKR(selectedListing.locked_rate)} /{' '}
                     {selectedListing.unit_en}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[#AEAEB2] mb-1">
                     Quantity ({selectedListing.unit_en})
                   </label>
                   <input
@@ -2360,12 +3179,12 @@ export default function KiramanApp() {
                     required
                     value={orderQty}
                     onChange={(e) => setOrderQty(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[#AEAEB2] mb-1">
                     Unit Rate (PKR) — Gate 1 blocks rates above{' '}
                     {formatPKR(selectedListing.locked_rate)}
                   </label>
@@ -2375,7 +3194,7 @@ export default function KiramanApp() {
                     required
                     value={proposedRate}
                     onChange={(e) => setProposedRate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-sm text-white"
                   />
                 </div>
 
@@ -2383,16 +3202,16 @@ export default function KiramanApp() {
                   <button
                     type="button"
                     onClick={() => setSelectedListing(null)}
-                    className={`flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 ${APPLE_BTN}`}
+                    className={`flex-1 py-2.5 rounded-xl bg-[#2C2C2E] text-xs font-bold text-white ${APPLE_BTN}`}
                   >
                     Back
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className={`flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+                    className={`flex-1 py-2.5 rounded-xl bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
                   >
-                    {busy ? 'Submitting...' : 'Submit Requisition'}
+                    {busy ? 'Submitting...' : 'Confirm Escrow Order'}
                   </button>
                 </div>
               </form>
@@ -2402,18 +3221,18 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 2: HIRE CONTRACTOR                                          */}
+      {/* MODAL 2: FIVERR-STYLE HIRE CONTRACTOR DIRECTORY                   */}
       {/* ================================================================= */}
       {hireContractorOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-          <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-[#0B1913] border border-white/15 p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1C1C1E] border border-white/15 p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-white">
-                  Hire Verified Contractor
+                <h3 className="text-lg font-extrabold text-white">
+                  Hire Verified Contractors
                 </h3>
-                <p className="text-xs text-slate-400">
-                  Assign to {activeProj?.name_en || 'your project'}
+                <p className="text-[11px] text-[#8E8E93]">
+                  Fiverr-Style Directory • Ratings, Past Projects & Direct Contact
                 </p>
               </div>
               <button
@@ -2422,48 +3241,145 @@ export default function KiramanApp() {
                   triggerFeedback('tap');
                   setHireContractorOpen(false);
                 }}
-                className={`p-2 rounded-xl bg-white/10 text-slate-200 ${APPLE_BTN}`}
+                className={`p-2 rounded-full bg-[#2C2C2E] text-white ${APPLE_BTN}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5">
-              {contractorsList.map((c) => {
+            {/* Search & Filter Row */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search specialty, city, or PEC..."
+                  value={contractorQuery}
+                  onChange={(e) => setContractorQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#2C2C2E] text-xs text-white placeholder-[#8E8E93] focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerFeedback('tap');
+                  setContractorFilter((prev) =>
+                    prev === 'ALL' ? 'TOP' : prev === 'TOP' ? 'PEC' : 'ALL'
+                  );
+                }}
+                className={`px-3 py-2 rounded-xl bg-[#2C2C2E] text-xs font-bold text-[#FF9F0A] flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>{contractorFilter}</span>
+              </button>
+            </div>
+
+            {/* Fiverr Gig / Profile Cards */}
+            <div className="space-y-3">
+              {filteredContractors.map((c) => {
                 const isAssigned = activeProj?.assigned_contractor_id === c.id;
+                const assignedProjects = effectiveProjects.filter(
+                  (p) => p.assigned_contractor_id === c.id
+                );
+                const completedDeliveries = effectiveOrders.filter(
+                  (o) => o.contractor_id === c.id && o.status === 'PAID'
+                ).length;
+
                 return (
                   <div
                     key={c.id}
-                    className="p-4 rounded-2xl bg-black/35 border border-white/10 flex items-center justify-between gap-3"
+                    className="p-4 rounded-2xl bg-[#2C2C2E] border border-white/[0.08] space-y-3"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-bold text-white truncate">
-                          {c.business_name}
-                        </p>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">
-                          {c.pec_category || 'PEC'}
+                    {/* Fiverr Seller Header */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FA243C] to-[#FF9F0A] flex items-center justify-center text-white font-black text-sm shrink-0">
+                          {c.full_name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-extrabold text-white truncate">
+                              {c.business_name}
+                            </p>
+                          </div>
+                          <p className="text-xs text-[#AEAEB2] truncate">
+                            {c.full_name} • {c.area || c.city || 'Lahore'}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FF9F0A]">
+                              <Star className="w-3.5 h-3.5 fill-[#FF9F0A]" />
+                              {c.rating || 4.9}
+                            </span>
+                            <span className="text-[11px] text-[#8E8E93]">
+                              ({14 + completedDeliveries} reviews)
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-black/40 text-white">
+                              {c.pec_category || 'PEC C-4'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Gig Title / Specialty */}
+                    <p className="text-xs font-semibold text-white leading-snug">
+                      {c.specialty_en ||
+                        'Turnkey Residential & Commercial Grey Structure with BOQ Escrow Compliance'}
+                    </p>
+
+                    {/* Past Projects & Track Record */}
+                    <div className="p-2.5 rounded-xl bg-black/35 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-[#8E8E93] flex items-center gap-1">
+                          <Award className="w-3.5 h-3.5 text-[#30D158]" />
+                          {c.experience_years || 8}+ Years Experience
+                        </span>
+                        <span className="text-white font-bold flex items-center gap-1">
+                          <Briefcase className="w-3.5 h-3.5 text-[#FF375F]" />
+                          {Math.max(1, assignedProjects.length)} Active / 12+ Past Sites
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Lead: {c.full_name} • {c.experience_years || 7}+ yrs exp
-                      </p>
-                      <p className="text-[11px] text-emerald-300 mt-0.5">
-                        {c.specialty_en || 'Civil & Grey Structure'} • ★ {c.rating || 4.8}
+                      <p className="text-[11px] text-[#AEAEB2] truncate">
+                        Recent:{' '}
+                        {assignedProjects[0]?.name_en ||
+                          '1 Kanal Contemporary Villa — DHA Phase 6 & Bahria Town'}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleHireContractor(c)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 ${
-                        isAssigned
-                          ? 'bg-emerald-500 text-slate-950 shadow-inner'
-                          : 'bg-amber-400 text-slate-950'
-                      } ${APPLE_BTN}`}
-                    >
-                      {isAssigned ? 'Assigned ✓' : 'Hire'}
-                    </button>
+
+                    {/* Direct Contact Info + Hire Button */}
+                    <div className="flex items-center gap-2 pt-1">
+                      <a
+                        href={`tel:${c.phone || '+923214490122'}`}
+                        className={`px-3 py-2 rounded-xl bg-black/40 text-white text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>Call</span>
+                      </a>
+                      <a
+                        href={cleanWhatsAppUrl(
+                          c.phone,
+                          `Assalam-o-Alaikum ${c.full_name} (${c.business_name}), I found your profile on Kiraman and want to discuss a construction project.`
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`px-3 py-2 rounded-xl bg-[#30D158]/20 text-[#30D158] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleHireContractor(c)}
+                        className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold ${
+                          isAssigned
+                            ? 'bg-[#30D158] text-black'
+                            : 'bg-[#FA243C] text-white'
+                        } ${APPLE_BTN}`}
+                      >
+                        {isAssigned ? 'Hired on Site ✓' : 'Hire Contractor'}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -2477,11 +3393,11 @@ export default function KiramanApp() {
       {/* ================================================================= */}
       {inspectOrder && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0B1913] border border-white/15 p-5 space-y-4">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1C1C1E] border border-white/15 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-emerald-400">
-                  Proof of Delivery Verification
+                <span className="text-[10px] font-extrabold uppercase text-[#FF375F]">
+                  Proof of Delivery Inspection
                 </span>
                 <h3 className="text-base font-extrabold text-white">
                   {inspectOrder.order_code} • {inspectOrder.material_name_en}
@@ -2494,14 +3410,13 @@ export default function KiramanApp() {
                   setInspectOrder(null);
                   setShowFlagForm(false);
                 }}
-                className={`p-2 rounded-xl bg-white/10 text-slate-200 ${APPLE_BTN}`}
+                className={`p-2 rounded-full bg-[#2C2C2E] text-white ${APPLE_BTN}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Full Photo Preview */}
-            <div className="rounded-2xl overflow-hidden border border-white/15 bg-black/60 min-h-52 flex items-center justify-center">
+            <div className="rounded-2xl overflow-hidden border border-white/10 bg-black min-h-52 flex items-center justify-center">
               {podPhotoMap[inspectOrder.id] ||
               podPhotoMap[inspectOrder.order_code] ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -2515,11 +3430,11 @@ export default function KiramanApp() {
                 />
               ) : (
                 <div className="p-6 text-center space-y-1.5">
-                  <Camera className="w-8 h-8 text-emerald-300 mx-auto" />
+                  <Camera className="w-8 h-8 text-[#FF375F] mx-auto" />
                   <p className="text-xs font-bold text-white">
                     Telemetry Proof Recorded
                   </p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#8E8E93]">
                     dHash: {inspectOrder.photo_dhash || 'Verified'} • GPS Distance:{' '}
                     {inspectOrder.pod_distance_m ?? 14}m
                   </p>
@@ -2527,33 +3442,31 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Telemetry Verification Badges */}
             <div className="grid grid-cols-3 gap-2 text-[11px]">
-              <div className="p-2.5 rounded-xl bg-black/35 border border-white/10">
-                <span className="text-slate-400 block">GPS Offset</span>
-                <span className="font-bold text-emerald-300">
+              <div className="p-2.5 rounded-xl bg-[#2C2C2E]">
+                <span className="text-[#8E8E93] block">GPS Offset</span>
+                <span className="font-bold text-[#30D158]">
                   {inspectOrder.pod_distance_m ?? 14}m from pin
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-black/35 border border-white/10">
-                <span className="text-slate-400 block">Delivered Qty</span>
+              <div className="p-2.5 rounded-xl bg-[#2C2C2E]">
+                <span className="text-[#8E8E93] block">Delivered Qty</span>
                 <span className="font-bold text-white">
                   {inspectOrder.delivered_qty ?? inspectOrder.ordered_qty}{' '}
                   {inspectOrder.unit_en}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-black/35 border border-white/10">
-                <span className="text-slate-400 block">Escrow Value</span>
-                <span className="font-bold text-amber-300">
+              <div className="p-2.5 rounded-xl bg-[#2C2C2E]">
+                <span className="text-[#8E8E93] block">Escrow Value</span>
+                <span className="font-bold text-[#FF9F0A]">
                   {formatPKR(inspectOrder.total_cost)}
                 </span>
               </div>
             </div>
 
-            {/* Red Flag Reason Selector */}
             {showFlagForm ? (
-              <div className="p-3.5 rounded-2xl bg-rose-950/50 border border-rose-500/40 space-y-2.5">
-                <p className="text-xs font-extrabold text-rose-200">
+              <div className="p-3.5 rounded-2xl bg-[#2A1215] border border-[#FF453A]/45 space-y-2.5">
+                <p className="text-xs font-extrabold text-[#FF453A]">
                   Select Red Flag Reason (Freezes Payout)
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -2572,8 +3485,8 @@ export default function KiramanApp() {
                       }}
                       className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${
                         flagReason === reason
-                          ? 'bg-rose-500 text-white border-rose-300'
-                          : 'bg-black/40 text-rose-200 border-rose-400/25'
+                          ? 'bg-[#FF453A] text-white border-[#FF453A]'
+                          : 'bg-[#1C1C1E] text-[#F5F5F7] border-white/10'
                       } ${APPLE_BTN}`}
                     >
                       {reason}
@@ -2584,7 +3497,7 @@ export default function KiramanApp() {
                   <button
                     type="button"
                     onClick={() => setShowFlagForm(false)}
-                    className={`flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 ${APPLE_BTN}`}
+                    className={`flex-1 py-2.5 rounded-xl bg-[#2C2C2E] text-xs font-bold text-white ${APPLE_BTN}`}
                   >
                     Cancel
                   </button>
@@ -2592,7 +3505,7 @@ export default function KiramanApp() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleRedFlagOrder(inspectOrder)}
-                    className={`flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold ${APPLE_BTN}`}
+                    className={`flex-1 py-2.5 rounded-xl bg-[#FF453A] text-white text-xs font-extrabold ${APPLE_BTN}`}
                   >
                     Confirm Red Flag
                   </button>
@@ -2607,7 +3520,7 @@ export default function KiramanApp() {
                       triggerFeedback('alert');
                       setShowFlagForm(true);
                     }}
-                    className={`py-3 px-4 rounded-2xl bg-rose-500/20 border border-rose-400/45 text-rose-300 text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
+                    className={`py-3 px-4 rounded-2xl bg-[#FF453A]/20 border border-[#FF453A]/45 text-[#FF453A] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
                   >
                     <Flag className="w-4 h-4" />
                     <span>Red Flag</span>
@@ -2617,10 +3530,10 @@ export default function KiramanApp() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleVerifyAndRelease(inspectOrder)}
-                    className={`flex-1 py-3 px-4 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                    className={`flex-1 py-3 px-4 rounded-2xl bg-[#30D158] text-black text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Verify Photo & Release Escrow</span>
+                    <span>Verify Photo & Release</span>
                   </button>
                 </div>
               )
@@ -2635,7 +3548,6 @@ export default function KiramanApp() {
       {receiptOrder && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-white text-slate-900 shadow-2xl">
-            {/* Emerald Easypaisa-Style Top Header */}
             <div className="bg-gradient-to-br from-[#00A859] to-[#007A3D] p-5 text-white text-center relative">
               <button
                 type="button"
@@ -2664,7 +3576,6 @@ export default function KiramanApp() {
               </span>
             </div>
 
-            {/* Receipt Details Body */}
             <div className="p-5 space-y-2.5 text-xs">
               <div className="flex justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-500">Order Reference</span>
@@ -2725,10 +3636,10 @@ export default function KiramanApp() {
       {/* MODAL 5: CREATE NEW PROJECT VAULT                                 */}
       {/* ================================================================= */}
       {newProjectOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <form
             onSubmit={handleCreateProject}
-            className="w-full max-w-md rounded-3xl bg-[#0B1913] border border-white/15 p-5 space-y-3.5"
+            className="w-full max-w-md rounded-3xl bg-[#1C1C1E] border border-white/15 p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-white">
@@ -2737,14 +3648,14 @@ export default function KiramanApp() {
               <button
                 type="button"
                 onClick={() => setNewProjectOpen(false)}
-                className={`p-2 rounded-xl bg-white/10 text-slate-200 ${APPLE_BTN}`}
+                className={`p-2 rounded-full bg-[#2C2C2E] text-white ${APPLE_BTN}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-[#AEAEB2] mb-1">
                 Project Title
               </label>
               <input
@@ -2753,12 +3664,12 @@ export default function KiramanApp() {
                 placeholder="e.g. 10 Marla House — Johar Town"
                 value={projName}
                 onChange={(e) => setProjName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-[#AEAEB2] mb-1">
                 Location / Plot Address
               </label>
               <input
@@ -2766,12 +3677,12 @@ export default function KiramanApp() {
                 placeholder="e.g. Block G3, Johar Town, Lahore"
                 value={projLocation}
                 onChange={(e) => setProjLocation(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-[#AEAEB2] mb-1">
                 Initial Escrow Budget (PKR)
               </label>
               <input
@@ -2780,18 +3691,18 @@ export default function KiramanApp() {
                 min="50000"
                 value={projBudget}
                 onChange={(e) => setProjBudget(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#2C2C2E] text-sm text-white"
               />
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[#8E8E93]">
                 Pin: {projLat}, {projLng}
               </span>
               <button
                 type="button"
                 onClick={handlePinCurrentGps}
-                className={`px-3 py-1.5 rounded-xl bg-white/10 text-emerald-300 text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                className={`px-3 py-1.5 rounded-xl bg-[#2C2C2E] text-[#FF375F] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
               >
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Pin My iPhone GPS</span>
@@ -2801,7 +3712,7 @@ export default function KiramanApp() {
             <button
               type="submit"
               disabled={busy}
-              className={`w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-extrabold ${APPLE_BTN}`}
+              className={`w-full py-3 rounded-2xl bg-[#FA243C] text-white text-xs font-extrabold ${APPLE_BTN}`}
             >
               {busy ? 'Creating Vault...' : 'Create & Fund Escrow Vault'}
             </button>
@@ -2813,12 +3724,12 @@ export default function KiramanApp() {
       {/* MODAL 6: CONFIRM REMOVE PROJECT                                   */}
       {/* ================================================================= */}
       {deleteProjectConfirm && activeProj && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-[#140C0E] border border-rose-500/40 p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-[#1C1C1E] border border-[#FF453A]/40 p-5 space-y-4">
             <h3 className="text-base font-extrabold text-white">
               Remove Project?
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#AEAEB2] leading-relaxed">
               This will permanently remove{' '}
               <strong className="text-white">{activeProj.name_en}</strong> and its order history from the app.
             </p>
@@ -2826,7 +3737,7 @@ export default function KiramanApp() {
               <button
                 type="button"
                 onClick={() => setDeleteProjectConfirm(false)}
-                className={`flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 ${APPLE_BTN}`}
+                className={`flex-1 py-2.5 rounded-xl bg-[#2C2C2E] text-xs font-bold text-white ${APPLE_BTN}`}
               >
                 Cancel
               </button>
@@ -2834,7 +3745,7 @@ export default function KiramanApp() {
                 type="button"
                 disabled={busy}
                 onClick={handleDeleteProject}
-                className={`flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold ${APPLE_BTN}`}
+                className={`flex-1 py-2.5 rounded-xl bg-[#FF453A] text-white text-xs font-extrabold ${APPLE_BTN}`}
               >
                 {busy ? 'Deleting...' : 'Delete Project'}
               </button>
