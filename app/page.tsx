@@ -1345,7 +1345,7 @@ export default function KiramanCleanSlateApp() {
       if (presentationMode) {
         setDemoFraudLogs((prev) => [fraudEntry, ...prev]);
       } else {
-        await supabase.from('fraud_logs').insert(fraudEntry);
+        await supabase.from('fraud_logs').insert(Object.fromEntries(Object.entries(fraudEntry).filter(([k]) => k !== 'id')));
         await refresh();
       }
 
@@ -1397,7 +1397,7 @@ export default function KiramanCleanSlateApp() {
     }
 
     setBusy(true);
-    const { error } = await supabase.from('orders').insert(newOrder);
+    const { error } = await supabase.from('orders').insert(Object.fromEntries(Object.entries(newOrder).filter(([k]) => k !== 'id')));
 
     setBusy(false);
     if (error) {
