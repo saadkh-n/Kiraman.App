@@ -22,6 +22,97 @@ import {
 } from '@/lib/kiraman';
 
 type RoleType = 'OWNER' | 'CONTRACTOR' | 'SUPPLIER';
+type SortOption = 'NEWEST' | 'PRICE_ASC' | 'FASTEST';
+
+interface Profile {
+  id: string;
+  role: RoleType | string;
+  full_name: string;
+  business_name: string;
+  phone?: string | null;
+  city?: string | null;
+  area?: string | null;
+  specialty_en?: string | null;
+  specialty_ur?: string | null;
+  pec_category?: string | null;
+  rating?: number | null;
+  experience_years?: number | null;
+}
+
+interface Project {
+  id: string;
+  owner_id: string;
+  sector?: string | null;
+  name_en: string;
+  name_ur?: string | null;
+  location_label?: string | null;
+  site_lat: number;
+  site_lng: number;
+  geofence_radius_m?: number | null;
+  total_budget?: number | null;
+  escrow_balance?: number | null;
+  disbursed_amount?: number | null;
+  assigned_contractor_id?: string | null;
+  assigned_contractor_name?: string | null;
+  status?: string | null;
+}
+
+interface MaterialListing {
+  id: string;
+  supplier_id: string;
+  supplier_name: string;
+  depot_area?: string | null;
+  category: string;
+  name_en: string;
+  name_ur?: string | null;
+  unit_en: string;
+  unit_ur?: string | null;
+  locked_rate: number;
+  stock_qty: number;
+  delivery_hours?: number | null;
+}
+
+interface EscrowOrder {
+  id: string;
+  order_code: string;
+  project_id: string;
+  project_name?: string | null;
+  contractor_id: string;
+  contractor_name?: string | null;
+  supplier_id: string;
+  supplier_name?: string | null;
+  listing_id?: string | null;
+  material_name_en: string;
+  material_name_ur?: string | null;
+  unit_en: string;
+  unit_ur?: string | null;
+  ordered_qty: number;
+  unit_price: number;
+  total_cost: number;
+  status: string;
+  waybill_code?: string | null;
+  dispatched_at?: string | null;
+  delivered_qty?: number | null;
+  photo_dhash?: string | null;
+  pod_lat?: number | null;
+  pod_lng?: number | null;
+  pod_distance_m?: number | null;
+  settled_amount?: number | null;
+}
+
+interface FraudLog {
+  id: string;
+  project_id?: string | null;
+  project_name?: string | null;
+  actor_role: string;
+  actor_name: string;
+  violation_code: string;
+  severity?: string | null;
+  summary_en: string;
+  summary_ur?: string | null;
+  evidence_json?: Record<string, unknown> | null;
+  created_at: string;
+}
 
 const MATERIAL_CATEGORIES = [
   'All',
@@ -47,7 +138,18 @@ function generateWaybillCode(): string {
   return `WB-${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
-function getContractorShowcase(contractor: any) {
+function nextClientId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+}
+
+function generateDemoDHash(): string {
+  return (
+    Math.random().toString(16).slice(2, 10).padEnd(8, 'a') +
+    Math.random().toString(16).slice(2, 10).padEnd(8, '4')
+  );
+}
+
+function getContractorShowcase(contractor: Profile) {
   const city = contractor.city || 'Lahore';
   const area = contractor.area || 'Main Sector';
   const exp = Number(contractor.experience_years || 10);
@@ -89,8 +191,14 @@ function getContractorShowcase(contractor: any) {
   return { rating, completedCount, reviewCount, portfolio, tags };
 }
 
-function buildPresentationSeed() {
-  const profiles = [
+function buildPresentationSeed(): {
+  profiles: Profile[];
+  projects: Project[];
+  listings: MaterialListing[];
+  orders: EscrowOrder[];
+  fraudLogs: FraudLog[];
+} {
+  const profiles: Profile[] = [
     {
       id: 'demo-owner-1',
       role: 'OWNER',
@@ -214,7 +322,7 @@ function buildPresentationSeed() {
     },
   ];
 
-  const projects = [
+  const projects: Project[] = [
     {
       id: 'demo-proj-1',
       owner_id: 'demo-owner-1',
@@ -234,7 +342,7 @@ function buildPresentationSeed() {
     },
   ];
 
-  const listings = [
+  const listings: MaterialListing[] = [
     {
       id: 'demo-list-1',
       supplier_id: 'demo-sup-1',
@@ -349,7 +457,7 @@ function buildPresentationSeed() {
     },
   ];
 
-  const orders = [
+  const orders: EscrowOrder[] = [
     {
       id: 'demo-ord-1',
       order_code: 'KRM-8412',
@@ -410,7 +518,7 @@ function buildPresentationSeed() {
     },
   ];
 
-  const fraudLogs = [
+  const fraudLogs: FraudLog[] = [
     {
       id: 'demo-log-1',
       project_id: 'demo-proj-1',
@@ -431,7 +539,7 @@ function buildPresentationSeed() {
         quantity: 400,
         blocked_overcharge_pkr: 116000,
       },
-      created_at: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+      created_at: '2026-12-13T10:45:00.000Z',
     },
   ];
 
@@ -460,25 +568,36 @@ export default function KiramanCleanSlateApp() {
   // Presentation Safe Mode & First-Time Launch Screen Controls
   const [forceLaunchScreen, setForceLaunchScreen] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
-  const [demoProfiles, setDemoProfiles] = useState<any[]>([]);
-  const [demoProjects, setDemoProjects] = useState<any[]>([]);
-  const [demoListings, setDemoListings] = useState<any[]>([]);
-  const [demoOrders, setDemoOrders] = useState<any[]>([]);
-  const [demoFraudLogs, setDemoFraudLogs] = useState<any[]>([]);
+  const [demoProfiles, setDemoProfiles] = useState<Profile[]>([]);
+  const [demoProjects, setDemoProjects] = useState<Project[]>([]);
+  const [demoListings, setDemoListings] = useState<MaterialListing[]>([]);
+  const [demoOrders, setDemoOrders] = useState<EscrowOrder[]>([]);
+  const [demoFraudLogs, setDemoFraudLogs] = useState<FraudLog[]>([]);
   const [demoUserId, setDemoUserId] = useState<string>('');
   const [demoProjectId, setDemoProjectId] = useState<string>('');
 
   // Unified Data Sources (Live Supabase vs Presentation Safe Mode)
-  const activeProfiles = presentationMode ? demoProfiles : profiles;
-  const activeProjects = presentationMode ? demoProjects : projects;
-  const activeListings = presentationMode ? demoListings : listings;
-  const activeOrders = presentationMode ? demoOrders : orders;
-  const activeFraudLogs = presentationMode ? demoFraudLogs : fraudLogs;
-  const activeUser = useMemo(() => {
+  const activeProfiles: Profile[] = presentationMode
+    ? demoProfiles
+    : (profiles as Profile[]);
+  const activeProjects: Project[] = presentationMode
+    ? demoProjects
+    : (projects as Project[]);
+  const activeListings: MaterialListing[] = presentationMode
+    ? demoListings
+    : (listings as MaterialListing[]);
+  const activeOrders: EscrowOrder[] = presentationMode
+    ? demoOrders
+    : (orders as EscrowOrder[]);
+  const activeFraudLogs: FraudLog[] = presentationMode
+    ? demoFraudLogs
+    : (fraudLogs as FraudLog[]);
+
+  const activeUser = useMemo<Profile | null>(() => {
     if (forceLaunchScreen) return null;
-    if (!presentationMode) return currentUser;
+    if (!presentationMode) return (currentUser as Profile | null) || null;
     return (
-      demoProfiles.find((p: any) => p.id === demoUserId) ||
+      demoProfiles.find((p) => p.id === demoUserId) ||
       demoProfiles[0] ||
       null
     );
@@ -501,7 +620,7 @@ export default function KiramanCleanSlateApp() {
     }
   };
 
-  // Return to First-Time App Launch Screen (Optionally resetting to a clean zero-state rehearsal sandbox)
+  // Return to First-Time App Launch Screen
   const returnToFirstLaunch = (cleanSandbox = false) => {
     setShowRoleMenu(false);
     setActiveTab('WORKSPACE');
@@ -509,7 +628,7 @@ export default function KiramanCleanSlateApp() {
 
     if (cleanSandbox) {
       const seed = buildPresentationSeed();
-      setDemoProfiles(seed.profiles.filter((p: any) => p.role !== 'OWNER'));
+      setDemoProfiles(seed.profiles.filter((p) => p.role !== 'OWNER'));
       setDemoProjects([]);
       setDemoListings(seed.listings);
       setDemoOrders([]);
@@ -568,11 +687,11 @@ export default function KiramanCleanSlateApp() {
   const [marketSubTab, setMarketSubTab] = useState<'CONTRACTORS' | 'SUPPLIERS' | 'MATERIALS'>('CONTRACTORS');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortBy, setSortBy] = useState<'NEWEST' | 'PRICE_ASC' | 'FASTEST'>('NEWEST');
+  const [sortBy, setSortBy] = useState<SortOption>('NEWEST');
 
-  // Rich Profile Inspection Modals (Fiverr Contractor & Supplier Storefront)
-  const [inspectContractor, setInspectContractor] = useState<any | null>(null);
-  const [inspectSupplier, setInspectSupplier] = useState<any | null>(null);
+  // Rich Profile Inspection Modals
+  const [inspectContractor, setInspectContractor] = useState<Profile | null>(null);
+  const [inspectSupplier, setInspectSupplier] = useState<Profile | null>(null);
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquirySentTo, setInquirySentTo] = useState<string | null>(null);
@@ -606,6 +725,7 @@ export default function KiramanCleanSlateApp() {
     setRegPhone('+92 300 9401122');
     setRegCity('Lahore');
     setRegArea('DHA Phase 6');
+    setRegPec('C-1');
     triggerFeedback?.('success');
   };
 
@@ -637,33 +757,33 @@ export default function KiramanCleanSlateApp() {
 
   // Derived Collections
   const contractors = useMemo(
-    () => activeProfiles.filter((p: any) => p.role === 'CONTRACTOR'),
+    () => activeProfiles.filter((p) => p.role === 'CONTRACTOR'),
     [activeProfiles]
   );
 
   const suppliers = useMemo(
-    () => activeProfiles.filter((p: any) => p.role === 'SUPPLIER'),
+    () => activeProfiles.filter((p) => p.role === 'SUPPLIER'),
     [activeProfiles]
   );
 
   const visibleProjects = useMemo(() => {
     if (!activeUser) return activeProjects;
     if (activeUser.role === 'OWNER') {
-      return activeProjects.filter((p: any) => p.owner_id === activeUser.id);
+      return activeProjects.filter((p) => p.owner_id === activeUser.id);
     }
     if (activeUser.role === 'CONTRACTOR') {
       const assigned = activeProjects.filter(
-        (p: any) => p.assigned_contractor_id === activeUser.id
+        (p) => p.assigned_contractor_id === activeUser.id
       );
       return assigned.length > 0 ? assigned : activeProjects;
     }
     return activeProjects;
   }, [activeProjects, activeUser]);
 
-  const activeProj = useMemo(() => {
+  const activeProj = useMemo<Project | null>(() => {
     const selectedId = presentationMode ? demoProjectId : currentProject?.id;
-    if (selectedId && visibleProjects.some((p: any) => p.id === selectedId)) {
-      return visibleProjects.find((p: any) => p.id === selectedId) || null;
+    if (selectedId && visibleProjects.some((p) => p.id === selectedId)) {
+      return visibleProjects.find((p) => p.id === selectedId) || null;
     }
     return visibleProjects[0] || null;
   }, [presentationMode, demoProjectId, currentProject, visibleProjects]);
@@ -671,23 +791,23 @@ export default function KiramanCleanSlateApp() {
   const projectOrders = useMemo(() => {
     if (!activeUser) return activeOrders;
     if (activeUser.role === 'SUPPLIER') {
-      return activeOrders.filter((o: any) => o.supplier_id === activeUser.id);
+      return activeOrders.filter((o) => o.supplier_id === activeUser.id);
     }
     if (activeProj) {
-      return activeOrders.filter((o: any) => o.project_id === activeProj.id);
+      return activeOrders.filter((o) => o.project_id === activeProj.id);
     }
     return [];
   }, [activeOrders, activeUser, activeProj]);
 
   const myListings = useMemo(() => {
     if (!activeUser || activeUser.role !== 'SUPPLIER') return activeListings;
-    return activeListings.filter((l: any) => l.supplier_id === activeUser.id);
+    return activeListings.filter((l) => l.supplier_id === activeUser.id);
   }, [activeListings, activeUser]);
 
   // Filtered & Searched Marketplace Items
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = activeListings.filter((item: any) => {
+    const list = activeListings.filter((item) => {
       const matchesCat =
         selectedCategory === 'All' || item.category === selectedCategory;
       if (!matchesCat) return false;
@@ -703,12 +823,12 @@ export default function KiramanCleanSlateApp() {
 
     if (sortBy === 'PRICE_ASC') {
       return [...list].sort(
-        (a: any, b: any) => Number(a.locked_rate) - Number(b.locked_rate)
+        (a, b) => Number(a.locked_rate) - Number(b.locked_rate)
       );
     }
     if (sortBy === 'FASTEST') {
       return [...list].sort(
-        (a: any, b: any) => Number(a.delivery_hours) - Number(b.delivery_hours)
+        (a, b) => Number(a.delivery_hours || 6) - Number(b.delivery_hours || 6)
       );
     }
     return list;
@@ -718,7 +838,7 @@ export default function KiramanCleanSlateApp() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return contractors;
     return contractors.filter(
-      (c: any) =>
+      (c) =>
         c.business_name?.toLowerCase().includes(q) ||
         c.full_name?.toLowerCase().includes(q) ||
         c.city?.toLowerCase().includes(q) ||
@@ -731,10 +851,10 @@ export default function KiramanCleanSlateApp() {
   const filteredSuppliers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return suppliers;
-    return suppliers.filter((s: any) => {
-      const sItems = activeListings.filter((l: any) => l.supplier_id === s.id);
+    return suppliers.filter((s) => {
+      const sItems = activeListings.filter((l) => l.supplier_id === s.id);
       const matchesItem = sItems.some(
-        (i: any) =>
+        (i) =>
           i.name_en?.toLowerCase().includes(q) ||
           i.category?.toLowerCase().includes(q)
       );
@@ -755,13 +875,13 @@ export default function KiramanCleanSlateApp() {
     }
     const locked = activeOrders
       .filter(
-        (o: any) =>
+        (o) =>
           o.project_id === activeProj.id &&
           ['PENDING_APPROVAL', 'IN_ESCROW', 'DISPATCHED', 'POD_UPLOADED'].includes(
             o.status
           )
       )
-      .reduce((sum: number, o: any) => sum + Number(o.total_cost || 0), 0);
+      .reduce((sum, o) => sum + Number(o.total_cost || 0), 0);
 
     const balance = Number(activeProj.escrow_balance || 0);
     const disbursed = Number(activeProj.disbursed_amount || 0);
@@ -866,7 +986,7 @@ export default function KiramanCleanSlateApp() {
     };
 
     if (presentationMode) {
-      const newProfile = { id: `demo-prof-${Date.now()}`, ...payload };
+      const newProfile: Profile = { id: nextClientId('demo-prof'), ...payload };
       setDemoProfiles((prev) => [newProfile, ...prev]);
       setDemoUserId(newProfile.id);
       setForceLaunchScreen(false);
@@ -937,7 +1057,7 @@ export default function KiramanCleanSlateApp() {
     }
 
     const assignedContractor = contractors.find(
-      (c: any) => c.id === projContractorId
+      (c) => c.id === projContractorId
     );
 
     const newProjPayload = {
@@ -958,7 +1078,7 @@ export default function KiramanCleanSlateApp() {
     };
 
     if (presentationMode) {
-      const created = { id: `demo-proj-${Date.now()}`, ...newProjPayload };
+      const created: Project = { id: nextClientId('demo-proj'), ...newProjPayload };
       setDemoProjects((prev) => [created, ...prev]);
       setDemoProjectId(created.id);
       setProjNameEn('');
@@ -1063,7 +1183,7 @@ export default function KiramanCleanSlateApp() {
   // Action 4: Assign Contractor to Project
   const handleAssignContractor = async (contractorId: string) => {
     if (!activeProj || !contractorId) return;
-    const contractor = contractors.find((c: any) => c.id === contractorId);
+    const contractor = contractors.find((c) => c.id === contractorId);
     if (!contractor) return;
 
     if (presentationMode) {
@@ -1132,7 +1252,10 @@ export default function KiramanCleanSlateApp() {
     };
 
     if (presentationMode) {
-      setDemoListings((prev) => [{ id: `demo-list-${Date.now()}`, ...payload }, ...prev]);
+      setDemoListings((prev) => [
+        { id: nextClientId('demo-list'), ...payload },
+        ...prev,
+      ]);
       setMatNameEn('');
       setMatNameUr('');
       setMatRate('');
@@ -1177,7 +1300,7 @@ export default function KiramanCleanSlateApp() {
     e.preventDefault();
     if (!activeUser || !activeProj || !selectedListingId) return;
 
-    const listing = activeListings.find((l: any) => l.id === selectedListingId);
+    const listing = activeListings.find((l) => l.id === selectedListingId);
     if (!listing) return;
 
     const qty = parseFloat(reqQty);
@@ -1198,8 +1321,8 @@ export default function KiramanCleanSlateApp() {
       const inflationDelta = (proposedRate - lockedRate) * qty;
       const pctOver = (((proposedRate - lockedRate) / lockedRate) * 100).toFixed(1);
 
-      const fraudEntry = {
-        id: `fraud-${Date.now()}`,
+      const fraudEntry: FraudLog = {
+        id: nextClientId('fraud'),
         project_id: activeProj.id,
         project_name: activeProj.name_en,
         actor_role: 'CONTRACTOR',
@@ -1226,7 +1349,7 @@ export default function KiramanCleanSlateApp() {
         await refresh();
       }
 
-      triggerFeedback?.('error');
+      triggerFeedback?.('alert');
       setBanner({
         type: 'error',
         title: isUr
@@ -1241,8 +1364,8 @@ export default function KiramanCleanSlateApp() {
 
     const totalCost = qty * proposedRate;
     const orderCode = generateOrderCode();
-    const newOrder = {
-      id: `ord-${Date.now()}`,
+    const newOrder: EscrowOrder = {
+      id: nextClientId('ord'),
       order_code: orderCode,
       project_id: activeProj.id,
       project_name: activeProj.name_en,
@@ -1297,11 +1420,11 @@ export default function KiramanCleanSlateApp() {
   };
 
   // Action 7: Owner Approves & Locks Funds in Escrow
-  const handleApproveAndLockOrder = async (order: any) => {
+  const handleApproveAndLockOrder = async (order: EscrowOrder) => {
     if (!activeProj) return;
     const cost = Number(order.total_cost || 0);
     if (escrowMetrics.available < cost) {
-      triggerFeedback?.('error');
+      triggerFeedback?.('alert');
       setBanner({
         type: 'error',
         title: isUr ? 'ایسکرو بیلنس ناکافی ہے' : 'Insufficient Unallocated Escrow',
@@ -1344,7 +1467,7 @@ export default function KiramanCleanSlateApp() {
   };
 
   // Action 8: Supplier Dispatches & Generates Waybill
-  const handleDispatchOrder = async (order: any) => {
+  const handleDispatchOrder = async (order: EscrowOrder) => {
     const waybill = generateWaybillCode();
 
     if (presentationMode) {
@@ -1395,7 +1518,9 @@ export default function KiramanCleanSlateApp() {
       .eq('id', order.id);
 
     if (!error && order.listing_id) {
-      const listing = listings.find((l: any) => l.id === order.listing_id);
+      const listing = (listings as MaterialListing[]).find(
+        (l) => l.id === order.listing_id
+      );
       if (listing) {
         const nextStock = Math.max(
           0,
@@ -1422,15 +1547,16 @@ export default function KiramanCleanSlateApp() {
 
   // Presentation Mode: 1-Click Camera & GPS Simulator (Valid / GPS Breach / Duplicate dHash)
   const handleSimulatePresentationPoD = (
-    order: any,
+    order: EscrowOrder,
     scenario: 'VALID' | 'GPS_BREACH' | 'DUPLICATE_HASH'
   ) => {
-    const project = activeProjects.find((p: any) => p.id === order.project_id) || activeProj;
+    const project =
+      activeProjects.find((p) => p.id === order.project_id) || activeProj;
     if (!project || !activeUser) return;
 
     if (scenario === 'GPS_BREACH') {
-      const breachEntry = {
-        id: `fraud-gps-${Date.now()}`,
+      const breachEntry: FraudLog = {
+        id: nextClientId('fraud-gps'),
         project_id: project.id,
         project_name: project.name_en,
         actor_role: 'CONTRACTOR',
@@ -1451,7 +1577,7 @@ export default function KiramanCleanSlateApp() {
         created_at: new Date().toISOString(),
       };
       setDemoFraudLogs((prev) => [breachEntry, ...prev]);
-      triggerFeedback?.('error');
+      triggerFeedback?.('alert');
       setBanner({
         type: 'error',
         title: isUr
@@ -1463,8 +1589,8 @@ export default function KiramanCleanSlateApp() {
     }
 
     if (scenario === 'DUPLICATE_HASH') {
-      const dupEntry = {
-        id: `fraud-hash-${Date.now()}`,
+      const dupEntry: FraudLog = {
+        id: nextClientId('fraud-hash'),
         project_id: project.id,
         project_name: project.name_en,
         actor_role: 'CONTRACTOR',
@@ -1483,7 +1609,7 @@ export default function KiramanCleanSlateApp() {
         created_at: new Date().toISOString(),
       };
       setDemoFraudLogs((prev) => [dupEntry, ...prev]);
-      triggerFeedback?.('error');
+      triggerFeedback?.('alert');
       setBanner({
         type: 'error',
         title: isUr
@@ -1496,7 +1622,7 @@ export default function KiramanCleanSlateApp() {
     }
 
     // Valid On-Site Camera + GPS Verification
-    const generatedHash = Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);
+    const generatedHash = generateDemoDHash();
     setDemoOrders((prev) =>
       prev.map((o) =>
         o.id === order.id
@@ -1523,8 +1649,9 @@ export default function KiramanCleanSlateApp() {
   };
 
   // Action 9: Contractor Site Proof-of-Delivery (Security Gates #2 GPS Geofence + #3 64-bit dHash)
-  const handleVerifyAndUploadPoD = async (order: any, file: File) => {
-    const project = activeProjects.find((p: any) => p.id === order.project_id) || activeProj;
+  const handleVerifyAndUploadPoD = async (order: EscrowOrder, file: File) => {
+    const project =
+      activeProjects.find((p) => p.id === order.project_id) || activeProj;
     if (!project || !activeUser) return;
 
     if (presentationMode) {
@@ -1575,7 +1702,7 @@ export default function KiramanCleanSlateApp() {
 
             await refresh();
             setBusy(false);
-            triggerFeedback?.('error');
+            triggerFeedback?.('alert');
             setBanner({
               type: 'error',
               title: isUr
@@ -1589,14 +1716,14 @@ export default function KiramanCleanSlateApp() {
           }
 
           const dhash = await computeImageDHash(file);
-          const duplicateOrder = orders.find(
-            (existing: any) =>
+          const duplicateOrder = (orders as EscrowOrder[]).find(
+            (existing) =>
               existing.id !== order.id &&
-              existing.photo_dhash &&
-              hammingDistanceHex(existing.photo_dhash, dhash) <= 5
+              Boolean(existing.photo_dhash) &&
+              hammingDistanceHex(existing.photo_dhash as string, dhash) <= 5
           );
 
-          if (duplicateOrder) {
+          if (duplicateOrder && duplicateOrder.photo_dhash) {
             const hDist = hammingDistanceHex(duplicateOrder.photo_dhash, dhash);
             await supabase.from('fraud_logs').insert({
               project_id: project.id,
@@ -1618,7 +1745,7 @@ export default function KiramanCleanSlateApp() {
 
             await refresh();
             setBusy(false);
-            triggerFeedback?.('error');
+            triggerFeedback?.('alert');
             setBanner({
               type: 'error',
               title: isUr
@@ -1655,12 +1782,14 @@ export default function KiramanCleanSlateApp() {
               detail: `dHash ${dhash} • Waybill ${order.waybill_code} ready for Owner settlement.`,
             });
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           setBusy(false);
+          const detailMsg =
+            err instanceof Error ? err.message : 'Failed to hash delivery image.';
           setBanner({
             type: 'error',
             title: 'Verification Error',
-            detail: err?.message || 'Failed to hash delivery image.',
+            detail: detailMsg,
           });
         }
       },
@@ -1677,8 +1806,9 @@ export default function KiramanCleanSlateApp() {
   };
 
   // Action 10: Owner Releases Escrow Funds to Supplier
-  const handleReleaseSettlement = async (order: any) => {
-    const project = activeProjects.find((p: any) => p.id === order.project_id) || activeProj;
+  const handleReleaseSettlement = async (order: EscrowOrder) => {
+    const project =
+      activeProjects.find((p) => p.id === order.project_id) || activeProj;
     if (!project) return;
 
     const amount = Number(order.total_cost || 0);
@@ -1746,8 +1876,8 @@ export default function KiramanCleanSlateApp() {
       id: 'demo-proj-1',
       name_en: 'Al-Kabir Commercial Tower (DHA Phase 6)',
     };
-    const fraudEntry = {
-      id: `fraud-demo-${Date.now()}`,
+    const fraudEntry: FraudLog = {
+      id: nextClientId('fraud-demo'),
       project_id: targetProject.id,
       project_name: targetProject.name_en,
       actor_role: 'CONTRACTOR',
@@ -1769,7 +1899,7 @@ export default function KiramanCleanSlateApp() {
       created_at: new Date().toISOString(),
     };
     setDemoFraudLogs((prev) => [fraudEntry, ...prev]);
-    triggerFeedback?.('error');
+    triggerFeedback?.('alert');
     setBanner({
       type: 'error',
       title: isUr
@@ -1998,7 +2128,7 @@ export default function KiramanCleanSlateApp() {
                     </div>
                   ) : (
                     <div className="max-h-56 overflow-y-auto space-y-1">
-                      {activeProfiles.map((p: any) => (
+                      {activeProfiles.map((p) => (
                         <button
                           key={p.id}
                           onClick={() => {
@@ -2319,6 +2449,27 @@ export default function KiramanCleanSlateApp() {
                 </div>
               </div>
 
+              {regRole === 'CONTRACTOR' && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {isUr ? 'PEC لائسنس کیٹیگری' : 'PEC Engineering License Category'}
+                  </label>
+                  <select
+                    value={regPec}
+                    onChange={(e) => setRegPec(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-900"
+                  >
+                    {['C-A', 'C-B', 'C-1', 'C-2', 'C-3', 'C-4', 'C-5', 'C-6'].map(
+                      (cat) => (
+                        <option key={cat} value={cat}>
+                          PEC Category {cat}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={busy}
@@ -2454,7 +2605,7 @@ export default function KiramanCleanSlateApp() {
                 {marketSubTab === 'MATERIALS' && (
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as any)}
+                    onChange={(e) => setSortBy(e.target.value as SortOption)}
                     className="h-11 px-3.5 rounded-2xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none"
                   >
                     <option value="NEWEST">
@@ -2506,10 +2657,10 @@ export default function KiramanCleanSlateApp() {
                 </div>
               ) : (
                 <div className="grid md:grid-cols-2 gap-5">
-                  {filteredContractors.map((c: any) => {
+                  {filteredContractors.map((c) => {
                     const showcase = getContractorShowcase(c);
                     const liveAssignedCount = activeProjects.filter(
-                      (p: any) => p.assigned_contractor_id === c.id
+                      (p) => p.assigned_contractor_id === c.id
                     ).length;
 
                     return (
@@ -2695,9 +2846,9 @@ export default function KiramanCleanSlateApp() {
                 </div>
               ) : (
                 <div className="grid md:grid-cols-2 gap-5">
-                  {filteredSuppliers.map((sup: any) => {
+                  {filteredSuppliers.map((sup) => {
                     const storeItems = activeListings.filter(
-                      (l: any) => l.supplier_id === sup.id
+                      (l) => l.supplier_id === sup.id
                     );
                     const rating = Number(sup.rating || 4.8).toFixed(1);
 
@@ -2763,7 +2914,7 @@ export default function KiramanCleanSlateApp() {
                                 </div>
                               ) : (
                                 <div className="divide-y divide-slate-100">
-                                  {storeItems.slice(0, 3).map((item: any) => (
+                                  {storeItems.slice(0, 3).map((item) => (
                                     <div
                                       key={item.id}
                                       className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
@@ -2836,9 +2987,9 @@ export default function KiramanCleanSlateApp() {
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredListings.map((item: any) => {
+                  {filteredListings.map((item) => {
                     const parentSupplier = suppliers.find(
-                      (s: any) => s.id === item.supplier_id
+                      (s) => s.id === item.supplier_id
                     );
                     return (
                       <div
@@ -2968,7 +3119,7 @@ export default function KiramanCleanSlateApp() {
               </div>
             ) : (
               <div className="space-y-3">
-                {activeFraudLogs.map((log: any) => (
+                {activeFraudLogs.map((log) => (
                   <div
                     key={log.id}
                     className="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-sm space-y-2.5"
@@ -3028,7 +3179,7 @@ export default function KiramanCleanSlateApp() {
                           onChange={(e) => switchProject(e.target.value)}
                           className="bg-white/10 text-white text-lg font-semibold rounded-xl px-3 py-1.5 border border-white/10 focus:outline-none"
                         >
-                          {visibleProjects.map((p: any) => (
+                          {visibleProjects.map((p) => (
                             <option
                               key={p.id}
                               value={p.id}
@@ -3141,7 +3292,7 @@ export default function KiramanCleanSlateApp() {
                                 ? 'ٹھیکیدار منتخب کریں...'
                                 : 'Assign Contractor...'}
                             </option>
-                            {contractors.map((c: any) => (
+                            {contractors.map((c) => (
                               <option
                                 key={c.id}
                                 value={c.id}
@@ -3236,7 +3387,7 @@ export default function KiramanCleanSlateApp() {
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                          {isUr ? 'اکائی (Unit)' : 'Unit (EN) *'}
+                          {isUr ? 'اکائی (انگریزی)' : 'Unit (EN) *'}
                         </label>
                         <input
                           required
@@ -3248,7 +3399,20 @@ export default function KiramanCleanSlateApp() {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                          {isUr ? 'مقررہ نرخ (PKR)' : 'Locked Rate (PKR) *'}
+                          {isUr ? 'اکائی (اردو)' : 'Unit (UR)'}
+                        </label>
+                        <input
+                          value={matUnitUr}
+                          onChange={(e) => setMatUnitUr(e.target.value)}
+                          placeholder="بوری / ٹن"
+                          className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          {isUr ? 'مقررہ نرخ' : 'Locked Rate *'}
                         </label>
                         <input
                           required
@@ -3258,14 +3422,12 @@ export default function KiramanCleanSlateApp() {
                           value={matRate}
                           onChange={(e) => setMatRate(e.target.value)}
                           placeholder="1560"
-                          className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                          className="w-full h-10 px-2.5 rounded-xl border border-slate-200 text-sm tabular-nums"
                         />
                       </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                          {isUr ? 'دستیاب اسٹاک' : 'Available Stock *'}
+                          {isUr ? 'اسٹاک' : 'Stock *'}
                         </label>
                         <input
                           required
@@ -3274,19 +3436,19 @@ export default function KiramanCleanSlateApp() {
                           value={matStock}
                           onChange={(e) => setMatStock(e.target.value)}
                           placeholder="500"
-                          className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                          className="w-full h-10 px-2.5 rounded-xl border border-slate-200 text-sm tabular-nums"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                          {isUr ? 'ترسیل کا وقت (گھنٹے)' : 'Lead Time (Hrs)'}
+                          {isUr ? 'گھنٹے' : 'Hours'}
                         </label>
                         <input
                           type="number"
                           min="1"
                           value={matHours}
                           onChange={(e) => setMatHours(e.target.value)}
-                          className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                          className="w-full h-10 px-2.5 rounded-xl border border-slate-200 text-sm tabular-nums"
                         />
                       </div>
                     </div>
@@ -3321,7 +3483,7 @@ export default function KiramanCleanSlateApp() {
                     </p>
                   ) : (
                     <div className="mt-4 divide-y divide-slate-100">
-                      {myListings.map((item: any) => (
+                      {myListings.map((item) => (
                         <div
                           key={item.id}
                           className="py-3.5 flex items-center justify-between gap-4"
@@ -3416,7 +3578,7 @@ export default function KiramanCleanSlateApp() {
                         onChange={(e) => {
                           const id = e.target.value;
                           setSelectedListingId(id);
-                          const found = activeListings.find((l: any) => l.id === id);
+                          const found = activeListings.find((l) => l.id === id);
                           if (found) setReqProposedRate(String(found.locked_rate));
                         }}
                         className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white"
@@ -3424,7 +3586,7 @@ export default function KiramanCleanSlateApp() {
                         <option value="">
                           {isUr ? 'منتخب کریں...' : 'Select BOQ item...'}
                         </option>
-                        {activeListings.map((l: any) => (
+                        {activeListings.map((l) => (
                           <option key={l.id} value={l.id}>
                             {isUr ? l.name_ur : l.name_en} — {formatPKR(l.locked_rate)} / {l.unit_en} ({l.supplier_name})
                           </option>
@@ -3500,7 +3662,7 @@ export default function KiramanCleanSlateApp() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {projectOrders.map((order: any) => {
+                  {projectOrders.map((order) => {
                     const step = getOrderStep(order.status);
                     return (
                       <div
@@ -3791,7 +3953,7 @@ export default function KiramanCleanSlateApp() {
         const c = inspectContractor;
         const showcase = getContractorShowcase(c);
         const liveProjects = activeProjects.filter(
-          (p: any) => p.assigned_contractor_id === c.id
+          (p) => p.assigned_contractor_id === c.id
         );
         const phoneStr = c.phone || '+92 300 8412290';
         const cleanDigits = phoneStr.replace(/[^0-9]/g, '');
@@ -4023,7 +4185,7 @@ export default function KiramanCleanSlateApp() {
       {inspectSupplier && (() => {
         const sup = inspectSupplier;
         const storeInventory = activeListings.filter(
-          (l: any) => l.supplier_id === sup.id
+          (l) => l.supplier_id === sup.id
         );
         const phoneStr = sup.phone || '+92 300 4221908';
         const cleanDigits = phoneStr.replace(/[^0-9]/g, '');
@@ -4159,7 +4321,7 @@ export default function KiramanCleanSlateApp() {
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                      {storeInventory.map((item: any) => (
+                      {storeInventory.map((item) => (
                         <div
                           key={item.id}
                           className="p-4 bg-white flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 transition"
@@ -4414,7 +4576,7 @@ export default function KiramanCleanSlateApp() {
                     className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white"
                   >
                     <option value="">Assign later...</option>
-                    {contractors.map((c: any) => (
+                    {contractors.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.business_name}
                       </option>
