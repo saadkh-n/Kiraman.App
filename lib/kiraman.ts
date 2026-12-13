@@ -13,7 +13,7 @@ const supabaseAnonKey =
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export type Lang = 'en' | 'ur';
-export type FeedbackType = 'success' | 'tap' | 'alert';
+export type FeedbackType = 'success' | 'tap' | 'alert' | 'error';
 
 export interface KiramanProfile {
   id: string;
@@ -135,6 +135,37 @@ export function getDistanceMeters(
   return R * c;
 }
 
+export async function compressImageForPod(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image format.'));
+      img.onload = () => {
+        const maxWidth = 720;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      } else {
+        reject(new Error('Unexpected file buffer.'));
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function computeImageDHash(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -195,6 +226,7 @@ export function triggerFeedback(type: FeedbackType = 'tap'): void {
   try {
     if ('vibrate' in navigator) {
       if (type === 'success') navigator.vibrate([18, 30, 24]);
+      else if (type === 'error') navigator.vibrate([65, 45, 85]);
       else if (type === 'alert') navigator.vibrate([45, 40, 45]);
       else navigator.vibrate(12);
     }
@@ -216,15 +248,23 @@ export function triggerFeedback(type: FeedbackType = 'tap'): void {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.setValueAtTime(880, now + 0.08);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
       osc.start(now);
-      osc.stop(now + 0.22);
+      osc.stop(now + 0.24);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(195, now);
+      osc.frequency.setValueAtTime(132, now + 0.13);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      osc.start(now);
+      osc.stop(now + 0.32);
     } else if (type === 'alert') {
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.setValueAtTime(165, now + 0.1);
-      gain.gain.setValueAtTime(0.07, now);
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.setValueAtTime(175, now + 0.1);
+      gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
       osc.start(now);
       osc.stop(now + 0.26);
@@ -237,7 +277,7 @@ export function triggerFeedback(type: FeedbackType = 'tap'): void {
       osc.stop(now + 0.07);
     }
   } catch {
-    // Ignore audio/haptic restrictions before user gesture
+    // Ignore audio/haptic restrictions before first user tap
   }
 }
 
@@ -265,17 +305,18 @@ export function useKiramanSync() {
   const [listings, setListings] = useState<KiramanListing[]>([]);
   const [orders, setOrders] = useState<KiramanOrder[]>([]);
   const [fraudLogs, setFraudLogs] = useState<KiramanFraudLog[]>([]);
+  // Starts empty so every session opens on the Launch / Role Login Screen first
   const [activeProfileId, setActiveProfileId] = useState<string>('');
+  const [lastProfileId, setLastProfileId] = useState<string>('');
   const [activeProjectId, setActiveProjectId] = useState<string>('');
 
-  // Restore saved preferences asynchronously after mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
     queueMicrotask(() => {
-      const savedProf = window.localStorage.getItem('kiraman_profile_id');
+      const savedLastProf = window.localStorage.getItem('kiraman_last_profile_id');
       const savedProj = window.localStorage.getItem('kiraman_project_id');
       const savedLang = window.localStorage.getItem('kiraman_lang');
-      if (savedProf) setActiveProfileId(savedProf);
+      if (savedLastProf) setLastProfileId(savedLastProf);
       if (savedProj) setActiveProjectId(savedProj);
       if (savedLang === 'en' || savedLang === 'ur') setLang(savedLang);
     });
@@ -380,9 +421,14 @@ export function useKiramanSync() {
 
   const selectProfile = useCallback((id: string) => {
     setActiveProfileId(id);
+    setLastProfileId(id);
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem('kiraman_profile_id', id);
+      window.localStorage.setItem('kiraman_last_profile_id', id);
     }
+  }, []);
+
+  const logoutProfile = useCallback(() => {
+    setActiveProfileId('');
   }, []);
 
   const selectProject = useCallback((id: string) => {
@@ -393,9 +439,14 @@ export function useKiramanSync() {
   }, []);
 
   const currentUser = useMemo<KiramanProfile | null>(() => {
-    if (profiles.length === 0) return null;
-    return profiles.find((p) => p.id === activeProfileId) || profiles[0];
+    if (!activeProfileId || profiles.length === 0) return null;
+    return profiles.find((p) => p.id === activeProfileId) || null;
   }, [profiles, activeProfileId]);
+
+  const lastUser = useMemo<KiramanProfile | null>(() => {
+    if (!lastProfileId || profiles.length === 0) return null;
+    return profiles.find((p) => p.id === lastProfileId) || null;
+  }, [profiles, lastProfileId]);
 
   const currentProject = useMemo<KiramanProject | null>(() => {
     if (projects.length === 0) return null;
@@ -412,7 +463,9 @@ export function useKiramanSync() {
     orders,
     fraudLogs,
     currentUser,
+    lastUser,
     selectProfile,
+    logoutProfile,
     currentProject,
     selectProject,
     refresh,

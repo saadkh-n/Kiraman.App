@@ -1,29 +1,33 @@
-import type { Metadata } from 'next';
-import { Inter, Noto_Nastaliq_Urdu } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const notoUrdu = Noto_Nastaliq_Urdu({
-  subsets: ['arabic'],
-  weight: ['400', '600', '700'],
-  variable: '--font-urdu',
-  display: 'swap',
-});
-
-export const metadata: Metadata = {
-  title: 'Kiraman — Construction Procurement & Escrow',
-  description: 'Programmable construction escrow, BOQ rate-locks, 64-bit dHash PoD, and hardware GPS geofencing.',
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+  themeColor: '#07110D',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const metadata: Metadata = {
+  title: 'Kiraman Escrow OS',
+  description: 'Construction Escrow, BOQ Rate-Lock & Verified Proof-of-Delivery OS',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Kiraman',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoUrdu.variable}`}>
-      <body className="bg-[#F5F5F7] text-[#0F172A] antialiased selection:bg-emerald-500/20">
+    <html lang="en" className="dark">
+      <body className="min-h-dvh bg-[#07110D] text-slate-100 antialiased selection:bg-emerald-500/30 overflow-x-hidden">
         {children}
       </body>
     </html>
