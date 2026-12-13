@@ -14,9 +14,9 @@ export default function Icon() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(145deg, #071A12 0%, #0D2E20 55%, #06120D 100%)',
-          borderRadius: '110px',
-          border: '10px solid #10B981',
+          background: '#0A0A0A',
+          borderRadius: '112px',
+          border: '8px solid #27272A',
         }}
       >
         <div
@@ -27,11 +27,10 @@ export default function Icon() {
             width: '250px',
             height: '250px',
             borderRadius: '64px',
-            background: 'rgba(16, 185, 129, 0.16)',
-            border: '8px solid #34D399',
-            color: '#ECFDF5',
-            fontSize: '150px',
-            fontWeight: 800,
+            background: '#FFFFFF',
+            color: '#0A0A0A',
+            fontSize: '152px',
+            fontWeight: 900,
           }}
         >
           K
@@ -40,8 +39,8 @@ export default function Icon() {
           style={{
             display: 'flex',
             marginTop: '28px',
-            color: '#FBBF24',
-            fontSize: '42px',
+            color: '#FFFFFF',
+            fontSize: '40px',
             fontWeight: 700,
             letterSpacing: '8px',
           }}

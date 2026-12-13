@@ -14,9 +14,9 @@ export default function AppleIcon() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(145deg, #071A12 0%, #0D2E20 55%, #06120D 100%)',
-          borderRadius: '38px',
-          border: '4px solid #10B981',
+          background: '#0A0A0A',
+          borderRadius: '40px',
+          border: '3px solid #27272A',
         }}
       >
         <div
@@ -27,11 +27,10 @@ export default function AppleIcon() {
             width: '92px',
             height: '92px',
             borderRadius: '24px',
-            background: 'rgba(16, 185, 129, 0.16)',
-            border: '3px solid #34D399',
-            color: '#ECFDF5',
-            fontSize: '54px',
-            fontWeight: 800,
+            background: '#FFFFFF',
+            color: '#0A0A0A',
+            fontSize: '56px',
+            fontWeight: 900,
           }}
         >
           K
@@ -40,8 +39,8 @@ export default function AppleIcon() {
           style={{
             display: 'flex',
             marginTop: '10px',
-            color: '#FBBF24',
-            fontSize: '15px',
+            color: '#FFFFFF',
+            fontSize: '14px',
             fontWeight: 700,
             letterSpacing: '3px',
           }}

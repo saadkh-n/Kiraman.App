@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Construction Escrow, BOQ Rate-Lock & GPS Verified Proof-of-Delivery OS',
     start_url: '/',
     display: 'standalone',
-    background_color: '#07110D',
-    theme_color: '#07110D',
+    background_color: '#F5F5F7',
+    theme_color: '#F5F5F7',
     orientation: 'portrait',
     icons: [
       {

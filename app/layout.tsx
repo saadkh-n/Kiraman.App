@@ -7,7 +7,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#07110D',
+  themeColor: '#F5F5F7',
 };
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: 'Construction Escrow, BOQ Rate-Lock & Verified Proof-of-Delivery OS',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'Kiraman',
   },
 };
@@ -26,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-dvh bg-[#07110D] text-slate-100 antialiased selection:bg-emerald-500/30 overflow-x-hidden">
+    <html lang="en">
+      <body className="min-h-dvh bg-[#F5F5F7] text-[#0A0A0A] antialiased selection:bg-black selection:text-white overflow-x-hidden">
         {children}
       </body>
     </html>

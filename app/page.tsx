@@ -6,7 +6,6 @@ import {
   HardHat,
   Truck,
   Store,
-  UserPlus,
   Home as HomeIcon,
   FolderKanban,
   History,
@@ -23,8 +22,10 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
+  ArrowLeft,
   LogOut,
   Plus,
+  ArrowDownLeft,
   Eye,
   Lock,
   Sparkles,
@@ -34,14 +35,10 @@ import {
   Phone,
   MessageCircle,
   Star,
-  Award,
-  Briefcase,
-  SlidersHorizontal,
   UserCog,
   CreditCard,
   Settings,
   ShieldAlert,
-  Clock,
   PackageCheck,
   Check,
 } from 'lucide-react';
@@ -67,84 +64,178 @@ type AuthTab = 'login' | 'signup';
 type SearchScope = 'all' | 'materials' | 'suppliers' | 'contractors' | 'transactions';
 type SidebarSection = 'menu' | 'account' | 'payments' | 'settings';
 
-// Four-Tier Liquid Glass & Monochrome Surface Tokens
-const APPLE_BTN =
-  'transition-all duration-150 select-none active:scale-[0.97] active:opacity-80 cursor-pointer';
-const GLASS_CHROME =
-  'bg-white/75 backdrop-blur-2xl border-black/[0.08] shadow-[0_8px_30px_rgba(0,0,0,0.04)]';
-const GLASS_MODAL =
-  'bg-white/92 backdrop-blur-2xl border border-white shadow-[0_24px_60px_rgba(0,0,0,0.16)]';
-const PAPER_CARD =
-  'bg-white border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)]';
-const SMOKED_WELL =
-  'bg-black/[0.04] backdrop-blur-md border border-black/[0.06]';
+interface VaultLedgerEntry {
+  id: string;
+  type: 'TOP_UP' | 'WITHDRAWAL';
+  amount: number;
+  project_name: string;
+  rail: string;
+  created_at: string;
+}
 
-// Crisp Architectural & Material Visual Plates (Zero external URL failures)
+// High-Contrast Monochrome & Liquid Glass Surface Tokens
+const APPLE_BTN =
+  'transition-all duration-150 select-none active:scale-[0.97] active:opacity-85 cursor-pointer';
+const GLASS_CHROME =
+  'bg-white/85 backdrop-blur-2xl border-[#D4D4D8] shadow-[0_6px_24px_rgba(0,0,0,0.04)]';
+const GLASS_MODAL =
+  'bg-white/95 backdrop-blur-2xl border border-[#D4D4D8] shadow-[0_24px_60px_rgba(0,0,0,0.18)]';
+const PAPER_CARD =
+  'bg-white border border-[#D4D4D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)]';
+const SMOKED_WELL =
+  'bg-[#F4F4F5] border border-[#E4E4E7]';
+
+// Distinct Visual Artwork per Material Category (Instant Eye Differentiation)
 function getMaterialVisualSvg(category: string, title: string): string {
   const cat = (category || title).toLowerCase();
-  let label = 'BOQ VERIFIED MATERIAL';
-  let sub = 'GRADE-A SPECIFICATION';
-  let glyph = 'M16 40 H84 V72 H16 Z M24 32 H76 V40 H24 Z';
 
   if (cat.includes('cement')) {
-    label = 'OPC 53-GRADE CEMENT';
-    sub = '50KG MOISTURE-SEALED SACK';
-    glyph = 'M24 26 H76 V76 H24 Z M32 38 H68 M32 50 H68 M32 62 H56';
-  } else if (cat.includes('steel') || cat.includes('rebar')) {
-    label = 'GRADE-60 DEFORMED REBAR';
-    sub = 'ASTM A615 CERTIFIED BUNDLE';
-    glyph = 'M18 68 L82 28 M18 56 L70 22 M30 74 L82 40';
-  } else if (cat.includes('brick')) {
-    label = 'AWWAL KILN BRICKS';
-    sub = 'HIGH-COMPRESSIVE CLAY';
-    glyph = 'M16 32 H48 V48 H16 Z M52 32 H84 V48 H52 Z M32 52 H68 V68 H32 Z';
-  } else if (cat.includes('aggregate') || cat.includes('bajri') || cat.includes('crush')) {
-    label = 'SARGODHA CRUSH BAJRI';
-    sub = 'WASHED STRUCTURAL AGGREGATE';
-    glyph = 'M20 68 L42 32 L64 68 Z M46 68 L66 38 L84 68 Z';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+      <rect width="400" height="170" fill="#F4F4F5"/>
+      <rect x="24" y="24" width="96" height="122" rx="10" fill="#18181B"/>
+      <rect x="36" y="42" width="72" height="22" rx="4" fill="#22C55E"/>
+      <text x="72" y="57" text-anchor="middle" fill="#0A0A0A" font-family="-apple-system, sans-serif" font-size="11" font-weight="900">50 KG</text>
+      <line x1="38" y1="82" x2="106" y2="82" stroke="#52525B" stroke-width="3"/>
+      <line x1="38" y1="96" x2="92" y2="96" stroke="#52525B" stroke-width="3"/>
+      <text x="142" y="72" fill="#0A0A0A" font-family="-apple-system, sans-serif" font-size="17" font-weight="900">OPC 53-GRADE CEMENT</text>
+      <text x="142" y="96" fill="#3F3F46" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">MOISTURE-SEALED SACK • BOQ LOCKED</text>
+      <rect x="142" y="112" width="128" height="24" rx="6" fill="#0A0A0A"/>
+      <text x="206" y="128" text-anchor="middle" fill="#F59E0B" font-family="-apple-system, sans-serif" font-size="10" font-weight="800" letter-spacing="1">CEMENT SUPPLY</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#18181B"/>
-        <stop offset="100%" stop-color="#09090B"/>
-      </linearGradient>
-    </defs>
-    <rect width="400" height="180" fill="url(#g)"/>
-    <g stroke="rgba(255,255,255,0.07)" stroke-width="1">
-      <line x1="0" y1="45" x2="400" y2="45"/>
-      <line x1="0" y1="90" x2="400" y2="90"/>
-      <line x1="0" y1="135" x2="400" y2="135"/>
-      <line x1="100" y1="0" x2="100" y2="180"/>
-      <line x1="200" y1="0" x2="200" y2="180"/>
-      <line x1="300" y1="0" x2="300" y2="180"/>
+  if (cat.includes('steel') || cat.includes('rebar')) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+      <defs>
+        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1E293B"/>
+          <stop offset="100%" stop-color="#09090B"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="170" fill="url(#steel)"/>
+      <g stroke="#94A3B8" stroke-width="7" stroke-linecap="round">
+        <line x1="26" y1="132" x2="112" y2="34"/>
+        <line x1="48" y1="138" x2="134" y2="40"/>
+        <line x1="70" y1="144" x2="156" y2="46"/>
+      </g>
+      <g stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 6">
+        <line x1="26" y1="132" x2="112" y2="34"/>
+        <line x1="48" y1="138" x2="134" y2="40"/>
+      </g>
+      <text x="168" y="72" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="17" font-weight="900">GRADE-60 DEFORMED REBAR</text>
+      <text x="168" y="96" fill="#CBD5E1" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">ASTM A615 MILL-CERTIFIED TONNAGE</text>
+      <rect x="168" y="112" width="124" height="24" rx="6" fill="#3B82F6"/>
+      <text x="230" y="128" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="10" font-weight="800" letter-spacing="1">STRUCTURAL STEEL</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+
+  if (cat.includes('brick')) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+      <rect width="400" height="170" fill="#292524"/>
+      <g fill="#D97706" stroke="#1C1917" stroke-width="3">
+        <rect x="22" y="34" width="52" height="26" rx="3"/>
+        <rect x="78" y="34" width="52" height="26" rx="3"/>
+        <rect x="38" y="64" width="52" height="26" rx="3"/>
+        <rect x="94" y="64" width="36" height="26" rx="3"/>
+        <rect x="22" y="94" width="52" height="26" rx="3"/>
+        <rect x="78" y="94" width="52" height="26" rx="3"/>
+      </g>
+      <text x="150" y="72" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="17" font-weight="900">AWWAL KILN BRICKS</text>
+      <text x="150" y="96" fill="#D6D3D1" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">FIRST-CLASS HIGH COMPRESSIVE CLAY</text>
+      <rect x="150" y="112" width="124" height="24" rx="6" fill="#F59E0B"/>
+      <text x="212" y="128" text-anchor="middle" fill="#0A0A0A" font-family="-apple-system, sans-serif" font-size="10" font-weight="900" letter-spacing="1">MASONRY &amp; KILN</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+    <rect width="400" height="170" fill="#18181B"/>
+    <polygon points="32,128 66,54 102,128" fill="#52525B"/>
+    <polygon points="74,128 106,68 138,128" fill="#A1A1AA"/>
+    <circle cx="52" cy="112" r="6" fill="#22C55E"/>
+    <text x="156" y="72" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="17" font-weight="900">SARGODHA CRUSH BAJRI</text>
+    <text x="156" y="96" fill="#A1A1AA" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">10-20MM WASHED RCC AGGREGATE</text>
+    <rect x="156" y="112" width="132" height="24" rx="6" fill="#27272A" stroke="#52525B"/>
+    <text x="222" y="128" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="10" font-weight="800" letter-spacing="1">BULK AGGREGATE</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// Distinct Cover Banners per Supplier Storefront
+function getDepotBannerSvg(supplier: KiramanProfile): string {
+  const isSteelDepot =
+    supplier.business_name.toLowerCase().includes('steel') ||
+    supplier.id.includes('1');
+  const accent = isSteelDepot ? '#F59E0B' : '#22C55E';
+  const tag = isSteelDepot ? 'STEEL & CEMENT HUB' : 'KILN & AGGREGATE YARD';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140">
+    <rect width="400" height="140" fill="#0A0A0A"/>
+    <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+      <line x1="0" y1="35" x2="400" y2="35"/>
+      <line x1="0" y1="70" x2="400" y2="70"/>
+      <line x1="0" y1="105" x2="400" y2="105"/>
+      <line x1="80" y1="0" x2="80" y2="140"/>
+      <line x1="160" y1="0" x2="160" y2="140"/>
+      <line x1="240" y1="0" x2="240" y2="140"/>
+      <line x1="320" y1="0" x2="320" y2="140"/>
     </g>
-    <g transform="translate(26,40)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="${glyph}"/>
+    <rect x="22" y="22" width="94" height="22" rx="6" fill="${accent}"/>
+    <text x="69" y="37" text-anchor="middle" fill="#0A0A0A" font-family="-apple-system, sans-serif" font-size="9" font-weight="900">${tag}</text>
+    <text x="22" y="76" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="18" font-weight="900">${supplier.business_name.slice(0, 30)}</text>
+    <text x="22" y="102" fill="#A1A1AA" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">${supplier.area || 'Main Depot'} • ${supplier.city || 'Lahore'} • BOQ Verified</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// Distinct Architectural Cover Banners per Contractor Ad & Portfolio
+function getContractorCoverSvg(contractor: KiramanProfile): string {
+  const isStructural =
+    (contractor.specialty_en || '').toLowerCase().includes('grey') ||
+    contractor.id.includes('1');
+  const accent = isStructural ? '#3B82F6' : '#22C55E';
+  const styleLabel = isStructural ? 'STRUCTURAL & RCC SPECIALIST' : 'TURNKEY VILLA & FINISHING';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140">
+    <rect width="400" height="140" fill="#0F172A"/>
+    <g stroke="rgba(59,130,246,0.22)" stroke-width="1.5" fill="none">
+      <rect x="276" y="24" width="96" height="92"/>
+      <line x1="276" y1="54" x2="372" y2="54"/>
+      <line x1="276" y1="84" x2="372" y2="84"/>
+      <line x1="324" y1="24" x2="324" y2="116"/>
     </g>
-    <text x="136" y="82" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="800" letter-spacing="1">${label}</text>
-    <text x="136" y="106" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5">${sub}</text>
+    <rect x="22" y="22" width="158" height="22" rx="6" fill="${accent}"/>
+    <text x="101" y="37" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="9" font-weight="900">${styleLabel}</text>
+    <text x="22" y="76" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="18" font-weight="900">${contractor.business_name.slice(0, 26)}</text>
+    <text x="22" y="102" fill="#CBD5E1" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">${contractor.pec_category || 'PEC Certified'} • ${contractor.experience_years || 9}+ Yrs Experience</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 function getPortfolioSiteSvg(title: string, badge: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
-    <defs>
-      <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#27272A"/>
-        <stop offset="100%" stop-color="#0A0A0A"/>
-      </linearGradient>
-    </defs>
-    <rect width="400" height="170" fill="url(#arch)"/>
-    <rect x="28" y="34" width="110" height="96" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
-    <rect x="44" y="50" width="34" height="28" fill="rgba(255,255,255,0.14)"/>
-    <rect x="88" y="50" width="34" height="28" fill="rgba(255,255,255,0.14)"/>
-    <rect x="44" y="90" width="78" height="40" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
-    <text x="160" y="72" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="800">${title.slice(0, 26)}</text>
-    <text x="160" y="96" fill="#D4D4D8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="600">${badge}</text>
-    <text x="160" y="120" fill="#22C55E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="700" letter-spacing="1">ESCROW &amp; GPS AUDITED</text>
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160">
+    <rect width="400" height="160" fill="#18181B"/>
+    <rect x="24" y="28" width="104" height="104" fill="none" stroke="#3B82F6" stroke-width="2.5"/>
+    <rect x="40" y="44" width="30" height="26" fill="rgba(59,130,246,0.25)"/>
+    <rect x="82" y="44" width="30" height="26" fill="rgba(59,130,246,0.25)"/>
+    <rect x="40" y="84" width="72" height="48" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="148" y="64" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="15" font-weight="900">${title.slice(0, 26)}</text>
+    <text x="148" y="90" fill="#D4D4D8" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">${badge}</text>
+    <text x="148" y="116" fill="#22C55E" font-family="-apple-system, sans-serif" font-size="11" font-weight="800">100% ESCROW &amp; GPS AUDITED</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function getDemoSitePodSvg(orderCode: string, material: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">
+    <rect width="400" height="220" fill="#18181B"/>
+    <rect x="24" y="24" width="352" height="172" rx="14" fill="#27272A" stroke="#22C55E" stroke-width="2"/>
+    <text x="44" y="64" fill="#22C55E" font-family="-apple-system, sans-serif" font-size="12" font-weight="900">LIVE SITE CAMERA CAPTURE • GPS LOCKED (12M)</text>
+    <text x="44" y="102" fill="#FFFFFF" font-family="-apple-system, sans-serif" font-size="20" font-weight="900">${material.slice(0, 28)}</text>
+    <text x="44" y="132" fill="#D4D4D8" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">Order Ref: ${orderCode} • Block H, DHA Phase 6</text>
+    <text x="44" y="166" fill="#A1A1AA" font-family="monospace" font-size="11">64-bit dHash: 9c4e2a71d0f38b12 (UNIQUE)</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -288,7 +379,9 @@ const DEMO_LISTINGS: KiramanListing[] = [
 
 function cleanWhatsAppUrl(phone?: string | null, message?: string): string {
   const digits = (phone || '+923008421904').replace(/\D/g, '');
-  const normalized = digits.startsWith('0') ? `92${digits.slice(1)}` : digits || '923008421904';
+  const normalized = digits.startsWith('0')
+    ? `92${digits.slice(1)}`
+    : digits || '923008421904';
   const query = message ? `?text=${encodeURIComponent(message)}` : '';
   return `https://wa.me/${normalized}${query}`;
 }
@@ -343,6 +436,11 @@ export default function KiramanApp() {
   const [demoOrders, setDemoOrders] = useState<KiramanOrder[]>([]);
   const [demoFraudLogs, setDemoFraudLogs] = useState<KiramanFraudLog[]>([]);
 
+  // Vault Treasury Top-Up & Withdrawal State
+  const [vaultModalMode, setVaultModalMode] = useState<'TOP_UP' | 'WITHDRAW' | null>(null);
+  const [vaultAmountInput, setVaultAmountInput] = useState<string>('500000');
+  const [vaultTransactions, setVaultTransactions] = useState<VaultLedgerEntry[]>([]);
+
   // Local PoD image cache
   const [localPodPhotos, setLocalPodPhotos] = useState<Record<string, string>>({});
 
@@ -353,28 +451,29 @@ export default function KiramanApp() {
     detail: string;
   } | null>(null);
 
-  // Marketplace (OLX / Amazon style) & Full Supplier Storefront Detail Sheet
+  // Standalone Full-Screen Supplier Storefront & Contractor Portfolio Pages
+  const [activeSupplierStorePage, setActiveSupplierStorePage] =
+    useState<KiramanProfile | null>(null);
+  const [activeContractorPage, setActiveContractorPage] =
+    useState<KiramanProfile | null>(null);
+
+  // Marketplace & Contractor Directory Modals
   const [marketplaceOpen, setMarketplaceOpen] = useState<boolean>(false);
   const [marketQuery, setMarketQuery] = useState<string>('');
   const [marketCategory, setMarketCategory] = useState<string>('ALL');
-  const [selectedSupplierStore, setSelectedSupplierStore] =
-    useState<KiramanProfile | null>(null);
   const [selectedListing, setSelectedListing] = useState<KiramanListing | null>(null);
   const [orderQty, setOrderQty] = useState<string>('100');
   const [proposedRate, setProposedRate] = useState<string>('');
 
-  // Hire Contractor (Fiverr style) & Full Contractor Profile Detail Sheet
   const [hireContractorOpen, setHireContractorOpen] = useState<boolean>(false);
   const [contractorQuery, setContractorQuery] = useState<string>('');
   const [contractorFilter, setContractorFilter] = useState<string>('ALL');
-  const [selectedContractorProfile, setSelectedContractorProfile] =
-    useState<KiramanProfile | null>(null);
 
   // Universal Search Tab state
   const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
   const [searchScope, setSearchScope] = useState<SearchScope>('all');
 
-  // Modals
+  // Project Modals
   const [newProjectOpen, setNewProjectOpen] = useState<boolean>(false);
   const [deleteProjectConfirm, setDeleteProjectConfirm] = useState<boolean>(false);
 
@@ -453,7 +552,7 @@ export default function KiramanApp() {
     return fraudLogs;
   }, [presentationMode, demoFraudLogs, fraudLogs]);
 
-  // Extract synced PoD photos from fraud_logs (POD_PHOTO_SYNC) + localStorage
+  // Extract synced PoD photos + Vault entries
   const podPhotoMap = useMemo(() => {
     const map: Record<string, string> = { ...localPodPhotos };
     for (const log of effectiveFraudLogs) {
@@ -472,8 +571,41 @@ export default function KiramanApp() {
     return map;
   }, [localPodPhotos, effectiveFraudLogs]);
 
+  const combinedVaultEntries = useMemo(() => {
+    const synced: VaultLedgerEntry[] = [];
+    for (const log of effectiveFraudLogs) {
+      if (
+        (log.violation_code === 'VAULT_TOP_UP' ||
+          log.violation_code === 'VAULT_WITHDRAWAL') &&
+        log.evidence_json
+      ) {
+        const ev = log.evidence_json as {
+          amount?: number;
+          rail?: string;
+        };
+        synced.push({
+          id: log.id,
+          type: log.violation_code === 'VAULT_TOP_UP' ? 'TOP_UP' : 'WITHDRAWAL',
+          amount: Number(ev.amount || 0),
+          project_name: log.project_name || 'Project Vault',
+          rail: ev.rail || payoutChannel,
+          created_at: log.created_at || new Date().toISOString(),
+        });
+      }
+    }
+    return [...vaultTransactions, ...synced];
+  }, [vaultTransactions, effectiveFraudLogs, payoutChannel]);
+
   const visibleSecurityLogs = useMemo(
-    () => effectiveFraudLogs.filter((f) => f.violation_code !== 'POD_PHOTO_SYNC'),
+    () =>
+      effectiveFraudLogs.filter(
+        (f) =>
+          ![
+            'POD_PHOTO_SYNC',
+            'VAULT_TOP_UP',
+            'VAULT_WITHDRAWAL',
+          ].includes(f.violation_code)
+      ),
     [effectiveFraudLogs]
   );
 
@@ -491,6 +623,20 @@ export default function KiramanApp() {
     return effectiveOrders.filter((o) => o.project_id === activeProj.id);
   }, [effectiveOrders, activeProj]);
 
+  // Protected Liquidity Calculation for Withdrawals
+  const ringFencedOrderTotal = useMemo(() => {
+    return projectOrders
+      .filter((o) =>
+        ['IN_ESCROW', 'DISPATCHED', 'POD_UPLOADED'].includes(o.status)
+      )
+      .reduce((sum, o) => sum + Number(o.total_cost || 0), 0);
+  }, [projectOrders]);
+
+  const withdrawableBalance = useMemo(() => {
+    const bal = Number(activeProj?.escrow_balance || 0);
+    return Math.max(0, bal - ringFencedOrderTotal);
+  }, [activeProj, ringFencedOrderTotal]);
+
   const contractorsList = useMemo(
     () => effectiveProfiles.filter((p) => p.role.toUpperCase() === 'CONTRACTOR'),
     [effectiveProfiles]
@@ -501,7 +647,6 @@ export default function KiramanApp() {
     [effectiveProfiles]
   );
 
-  // Market categories derived dynamically
   const marketCategories = useMemo(() => {
     const cats = new Set<string>(['ALL']);
     effectiveListings.forEach((item) => {
@@ -510,7 +655,6 @@ export default function KiramanApp() {
     return Array.from(cats);
   }, [effectiveListings]);
 
-  // Filtered Marketplace listings
   const filteredMarketListings = useMemo(() => {
     const q = marketQuery.trim().toLowerCase();
     return effectiveListings.filter((item) => {
@@ -526,7 +670,6 @@ export default function KiramanApp() {
     });
   }, [effectiveListings, marketCategory, marketQuery]);
 
-  // Filtered Contractors
   const filteredContractors = useMemo(() => {
     const q = contractorQuery.trim().toLowerCase();
     return contractorsList.filter((c) => {
@@ -546,7 +689,6 @@ export default function KiramanApp() {
     });
   }, [contractorsList, contractorFilter, contractorQuery]);
 
-  // Contractor & Supplier Wallet metrics
   const walletStats = useMemo(() => {
     const settledOrders = effectiveOrders.filter((o) => o.status === 'PAID');
     const escrowedOrders = effectiveOrders.filter((o) =>
@@ -635,6 +777,104 @@ export default function KiramanApp() {
       selectProfile((data as KiramanProfile).id);
       notifyFeedback('success');
     }
+  };
+
+  // Two-Way Escrow Vault Treasury: Add Budget OR Withdraw Funds
+  const handleVaultTreasuryAction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeProj || !vaultModalMode || !currentUser) return;
+
+    const amt = Math.max(0, Math.round(Number(vaultAmountInput) || 0));
+    if (amt <= 0) {
+      showBanner('error', 'Invalid Amount', 'Enter an amount greater than PKR 0.');
+      return;
+    }
+
+    if (vaultModalMode === 'WITHDRAW' && amt > withdrawableBalance) {
+      showBanner(
+        'error',
+        'Exceeds Unlocked Balance',
+        `Only ${formatPKR(withdrawableBalance)} is unlocked (${formatPKR(ringFencedOrderTotal)} is guaranteed for active supplier orders).`
+      );
+      return;
+    }
+
+    const currentBal = Number(activeProj.escrow_balance || 0);
+    const currentTotal = Number(activeProj.total_budget || 0);
+    const nextBal =
+      vaultModalMode === 'TOP_UP' ? currentBal + amt : currentBal - amt;
+    const nextTotal =
+      vaultModalMode === 'TOP_UP'
+        ? currentTotal + amt
+        : Math.max(0, currentTotal - amt);
+
+    const entry: VaultLedgerEntry = {
+      id: `vlt-${generateOrderCode()}`,
+      type: vaultModalMode === "TOP_UP" ? "TOP_UP" : "WITHDRAWAL",
+      amount: amt,
+      project_name: activeProj.name_en,
+      rail: payoutChannel,
+      created_at: new Date().toISOString(),
+    };
+
+    if (presentationMode) {
+      setDemoProjects((prev) =>
+        prev.map((p) =>
+          p.id === activeProj.id
+            ? { ...p, escrow_balance: nextBal, total_budget: nextTotal }
+            : p
+        )
+      );
+      setVaultTransactions((prev) => [entry, ...prev]);
+      setVaultModalMode(null);
+      showBanner(
+        'success',
+        vaultModalMode === 'TOP_UP' ? 'Vault Budget Added' : 'Funds Withdrawn',
+        vaultModalMode === 'TOP_UP'
+          ? `+${formatPKR(amt)} added to ${activeProj.name_en} Escrow Vault.`
+          : `${formatPKR(amt)} transferred to ${payoutChannel}.`
+      );
+      return;
+    }
+
+    setBusy(true);
+    const [projRes] = await Promise.all([
+      supabase
+        .from('projects')
+        .update({ escrow_balance: nextBal, total_budget: nextTotal })
+        .eq('id', activeProj.id),
+      supabase.from('fraud_logs').insert({
+        project_id: activeProj.id,
+        project_name: activeProj.name_en,
+        actor_role: currentUser.role.toUpperCase(),
+        actor_name: currentUser.business_name,
+        violation_code:
+          vaultModalMode === 'TOP_UP' ? 'VAULT_TOP_UP' : 'VAULT_WITHDRAWAL',
+        severity: 'INFO',
+        summary_en:
+          vaultModalMode === 'TOP_UP'
+            ? `Added ${formatPKR(amt)} to Escrow Vault`
+            : `Withdrew ${formatPKR(amt)} to ${payoutChannel}`,
+        evidence_json: { amount: amt, rail: payoutChannel },
+        created_at: new Date().toISOString(),
+      }),
+    ]);
+    setBusy(false);
+
+    if (projRes.error) {
+      showBanner('error', 'Vault Update Failed', projRes.error.message);
+      return;
+    }
+
+    await refresh();
+    setVaultModalMode(null);
+    showBanner(
+      'success',
+      vaultModalMode === 'TOP_UP' ? 'Vault Top-Up Complete' : 'Withdrawal Initiated',
+      vaultModalMode === 'TOP_UP'
+        ? `+${formatPKR(amt)} secured in Escrow Vault.`
+        : `${formatPKR(amt)} sent to ${payoutChannel}.`
+    );
   };
 
   // Pin hardware GPS for new project
@@ -780,7 +1020,7 @@ export default function KiramanApp() {
             : p
         )
       );
-      setSelectedContractorProfile(null);
+      setActiveContractorPage(null);
       setHireContractorOpen(false);
       showBanner(
         'success',
@@ -805,7 +1045,7 @@ export default function KiramanApp() {
       return;
     }
     await refresh();
-    setSelectedContractorProfile(null);
+    setActiveContractorPage(null);
     setHireContractorOpen(false);
     showBanner(
       'success',
@@ -896,7 +1136,7 @@ export default function KiramanApp() {
       };
       setDemoOrders((prev) => [createdOrder, ...prev]);
       setSelectedListing(null);
-      setSelectedSupplierStore(null);
+      setActiveSupplierStorePage(null);
       setMarketplaceOpen(false);
       setActiveTab('project');
       showBanner(
@@ -918,7 +1158,7 @@ export default function KiramanApp() {
 
     await refresh();
     setSelectedListing(null);
-    setSelectedSupplierStore(null);
+    setActiveSupplierStorePage(null);
     setMarketplaceOpen(false);
     setActiveTab('project');
     showBanner(
@@ -962,10 +1202,10 @@ export default function KiramanApp() {
     );
   };
 
-  // Supplier Dispatches Material with Waybill
+  // Supplier Dispatches Material with Deterministic Waybill
   const handleSupplierDispatch = async (order: KiramanOrder) => {
     notifyFeedback('tap');
-    const waybill = generateOrderCode().replace("KRM-", "WB-");
+    const waybill = generateOrderCode().replace('KRM-', 'WB-');
     const now = new Date().toISOString();
 
     if (presentationMode) {
@@ -1296,7 +1536,7 @@ export default function KiramanApp() {
     );
   };
 
-  // Guided Presentation Mode Scenarios (Lifecycle Steps + 3 Security Gates)
+  // Auto Role-Switching Presentation Mode Scenarios
   const handleRunPresentationAction = (
     action:
       | 'step_order'
@@ -1308,20 +1548,35 @@ export default function KiramanApp() {
       | 'gate_gps'
       | 'gate_duplicate'
   ) => {
+    setPresentationMode(true);
     setActivePresentationStep(action);
+    setActiveContractorPage(null);
+    setActiveSupplierStorePage(null);
+    setMarketplaceOpen(false);
+    setHireContractorOpen(false);
+
     const proj = activeProj || demoProjects[0];
+    const ownerAcct =
+      effectiveProfiles.find((p) => p.role.toUpperCase() === 'OWNER') || DEMO_PROFILES[0];
+    const contractorAcct =
+      effectiveProfiles.find((p) => p.role.toUpperCase() === 'CONTRACTOR') ||
+      DEMO_PROFILES[1];
+    const supplierAcct =
+      effectiveProfiles.find((p) => p.role.toUpperCase() === 'SUPPLIER') ||
+      DEMO_PROFILES[3];
 
     if (action === 'step_order') {
+      selectProfile(contractorAcct.id);
       const code = generateOrderCode();
       const newOrd: KiramanOrder = {
         id: `demo-ord-${generateOrderCode()}`,
         order_code: code,
         project_id: proj.id,
         project_name: proj.name_en,
-        contractor_id: 'demo-contractor-1',
-        contractor_name: 'Zafar Civil & Structural',
-        supplier_id: 'demo-supplier-1',
-        supplier_name: 'Al-Madina Steel & Cement Depot',
+        contractor_id: contractorAcct.id,
+        contractor_name: contractorAcct.business_name,
+        supplier_id: supplierAcct.id,
+        supplier_name: supplierAcct.business_name,
         material_name_en: 'Maple Leaf OPC Cement (50kg)',
         unit_en: 'Bags',
         ordered_qty: 200,
@@ -1332,38 +1587,15 @@ export default function KiramanApp() {
       };
       setDemoOrders((prev) => [newOrd, ...prev]);
       setActiveTab('project');
-      showBanner('success', 'Step 1/5: Requisition Created', `${code} submitted at BOQ rate PKR 1,380/bag.`);
+      showBanner(
+        'success',
+        `Step 1/5 • Switched to Contractor (${contractorAcct.full_name})`,
+        `Submitted ${code} (200 Bags Cement) at locked BOQ rate PKR 1,380.`
+      );
     } else if (action === 'step_escrow') {
-      const target = demoOrders.find((o) => o.status === 'PENDING_APPROVAL') || demoOrders[0];
-      if (!target) {
-        handleRunPresentationAction('step_order');
-        return;
-      }
-      setDemoOrders((prev) =>
-        prev.map((o) => (o.id === target.id ? { ...o, status: 'IN_ESCROW' } : o))
-      );
-      setActiveTab('project');
-      showBanner('success', 'Step 2/5: Escrow Vault Locked', `${formatPKR(target.total_cost)} ring-fenced for ${target.order_code}.`);
-    } else if (action === 'step_dispatch') {
-      const target = demoOrders.find((o) => o.status === 'IN_ESCROW') || demoOrders[0];
-      if (!target) {
-        showBanner('alert', 'Create an Order First', 'Run Step 1 or Step 2 first.');
-        return;
-      }
-      const wb = generateOrderCode().replace("KRM-", "WB-");
-      setDemoOrders((prev) =>
-        prev.map((o) =>
-          o.id === target.id
-            ? { ...o, status: 'DISPATCHED', waybill_code: wb, dispatched_at: new Date().toISOString() }
-            : o
-        )
-      );
-      setActiveTab('project');
-      showBanner('success', 'Step 3/5: Supplier Dispatched', `Waybill ${wb} active for ${target.order_code}.`);
-    } else if (action === 'step_pod') {
+      selectProfile(ownerAcct.id);
       const target =
-        demoOrders.find((o) => ['DISPATCHED', 'IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)) ||
-        demoOrders[0];
+        demoOrders.find((o) => o.status === 'PENDING_APPROVAL') || demoOrders[0];
       if (!target) {
         const code = generateOrderCode();
         const seeded: KiramanOrder = {
@@ -1371,27 +1603,132 @@ export default function KiramanApp() {
           order_code: code,
           project_id: proj.id,
           project_name: proj.name_en,
-          contractor_id: 'demo-contractor-1',
-          contractor_name: 'Zafar Civil & Structural',
-          supplier_id: 'demo-supplier-1',
-          supplier_name: 'Al-Madina Steel & Cement Depot',
+          contractor_id: contractorAcct.id,
+          contractor_name: contractorAcct.business_name,
+          supplier_id: supplierAcct.id,
+          supplier_name: supplierAcct.business_name,
           material_name_en: 'Maple Leaf OPC Cement (50kg)',
           unit_en: 'Bags',
-          ordered_qty: 150,
+          ordered_qty: 200,
           unit_price: 1380,
-          total_cost: 207000,
+          total_cost: 276000,
+          status: 'IN_ESCROW',
+          created_at: new Date().toISOString(),
+        };
+        setDemoOrders((prev) => [seeded, ...prev]);
+        setActiveTab('project');
+        showBanner(
+          'success',
+          `Step 2/5 • Switched to Owner (${ownerAcct.full_name})`,
+          `Locked PKR 276,000 in Escrow Vault for ${code}.`
+        );
+        return;
+      }
+      setDemoOrders((prev) =>
+        prev.map((o) => (o.id === target.id ? { ...o, status: 'IN_ESCROW' } : o))
+      );
+      setActiveTab('project');
+      showBanner(
+        'success',
+        `Step 2/5 • Switched to Owner (${ownerAcct.full_name})`,
+        `Approved ${target.order_code} & ring-fenced ${formatPKR(target.total_cost)} in Vault.`
+      );
+    } else if (action === 'step_dispatch') {
+      selectProfile(supplierAcct.id);
+      const target =
+        demoOrders.find((o) => ['IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)) ||
+        demoOrders[0];
+      const wb = generateOrderCode().replace('KRM-', 'WB-');
+      if (!target) {
+        const code = generateOrderCode();
+        const seeded: KiramanOrder = {
+          id: `demo-ord-${generateOrderCode()}`,
+          order_code: code,
+          project_id: proj.id,
+          project_name: proj.name_en,
+          contractor_id: contractorAcct.id,
+          contractor_name: contractorAcct.business_name,
+          supplier_id: supplierAcct.id,
+          supplier_name: supplierAcct.business_name,
+          material_name_en: 'Maple Leaf OPC Cement (50kg)',
+          unit_en: 'Bags',
+          ordered_qty: 200,
+          unit_price: 1380,
+          total_cost: 276000,
+          status: 'DISPATCHED',
+          waybill_code: wb,
+          dispatched_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+        };
+        setDemoOrders((prev) => [seeded, ...prev]);
+        setActiveTab('project');
+        showBanner(
+          'success',
+          `Step 3/5 • Switched to Supplier (${supplierAcct.full_name})`,
+          `Dispatched ${code} with Waybill ${wb}.`
+        );
+        return;
+      }
+      setDemoOrders((prev) =>
+        prev.map((o) =>
+          o.id === target.id
+            ? {
+                ...o,
+                status: 'DISPATCHED',
+                waybill_code: wb,
+                dispatched_at: new Date().toISOString(),
+              }
+            : o
+        )
+      );
+      setActiveTab('project');
+      showBanner(
+        'success',
+        `Step 3/5 • Switched to Supplier (${supplierAcct.full_name})`,
+        `Dispatched ${target.order_code} with Waybill ${wb}.`
+      );
+    } else if (action === 'step_pod') {
+      selectProfile(contractorAcct.id);
+      const target =
+        demoOrders.find((o) =>
+          ['DISPATCHED', 'IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)
+        ) || demoOrders[0];
+      if (!target) {
+        const code = generateOrderCode();
+        const podImg = getDemoSitePodSvg(code, 'Maple Leaf OPC Cement (50kg)');
+        savePodPhotoLocally(code, code, podImg);
+        const seeded: KiramanOrder = {
+          id: `demo-ord-${generateOrderCode()}`,
+          order_code: code,
+          project_id: proj.id,
+          project_name: proj.name_en,
+          contractor_id: contractorAcct.id,
+          contractor_name: contractorAcct.business_name,
+          supplier_id: supplierAcct.id,
+          supplier_name: supplierAcct.business_name,
+          material_name_en: 'Maple Leaf OPC Cement (50kg)',
+          unit_en: 'Bags',
+          ordered_qty: 200,
+          unit_price: 1380,
+          total_cost: 276000,
           status: 'POD_UPLOADED',
           waybill_code: 'WB-88412',
-          delivered_qty: 150,
+          delivered_qty: 200,
           photo_dhash: '9c4e2a71d0f38b12',
           pod_distance_m: 12,
           created_at: new Date().toISOString(),
         };
         setDemoOrders((prev) => [seeded, ...prev]);
         setActiveTab('project');
-        showBanner('success', 'Step 4/5: Site PoD Uploaded', `${code} verified at 12m GPS offset & dHash stamped.`);
+        showBanner(
+          'success',
+          `Step 4/5 • Switched to Contractor (${contractorAcct.full_name})`,
+          `Captured Site PoD photo (${code}) at 12m GPS pin & dHash stamped.`
+        );
         return;
       }
+      const podImg = getDemoSitePodSvg(target.order_code, target.material_name_en);
+      savePodPhotoLocally(target.id, target.order_code, podImg);
       setDemoOrders((prev) =>
         prev.map((o) =>
           o.id === target.id
@@ -1406,22 +1743,40 @@ export default function KiramanApp() {
         )
       );
       setActiveTab('project');
-      showBanner('success', 'Step 4/5: Site PoD Uploaded', `${target.order_code} ready for Owner verification.`);
+      showBanner(
+        'success',
+        `Step 4/5 • Switched to Contractor (${contractorAcct.full_name})`,
+        `Uploaded GPS (12m) & dHash photo for ${target.order_code}.`
+      );
     } else if (action === 'step_release') {
-      const target = demoOrders.find((o) => o.status === 'POD_UPLOADED') || demoOrders[0];
+      selectProfile(ownerAcct.id);
+      const target =
+        demoOrders.find((o) => o.status === 'POD_UPLOADED') || demoOrders[0];
       if (!target) {
-        showBanner('alert', 'No PoD Ready', 'Run Step 4 (Upload PoD) first.');
+        showBanner('alert', 'No PoD Ready', 'Tap Step 4 (PoD) first to upload site proof.');
         return;
       }
+      setActiveTab('project');
       setPresentationCollapsed(true);
-      void handleVerifyAndRelease(target);
+      if (inspectOrder && inspectOrder.id === target.id) {
+        void handleVerifyAndRelease(target);
+      } else {
+        setShowFlagForm(false);
+        setInspectOrder(target);
+        showBanner(
+          'success',
+          `Step 5/5 • Switched to Owner (${ownerAcct.full_name})`,
+          `Reviewing Contractor's site photo — tap "Verify Photo & Release" to settle.`
+        );
+      }
     } else if (action === 'gate_overbill') {
+      selectProfile(contractorAcct.id);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
-        actor_name: 'Zafar Civil & Structural',
+        actor_name: contractorAcct.business_name,
         violation_code: 'BOQ_RATE_OVERBILLING',
         severity: 'CRITICAL',
         summary_en:
@@ -1429,14 +1784,19 @@ export default function KiramanApp() {
         created_at: new Date().toISOString(),
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
-      showBanner('error', 'Gate 1 Blocked: BOQ Overbilling', 'PKR 48,000 rate inflation stopped automatically.');
+      showBanner(
+        'error',
+        `Gate 1 Blocked (${contractorAcct.full_name})`,
+        'PKR 48,000 BOQ overbilling stopped automatically.'
+      );
     } else if (action === 'gate_gps') {
+      selectProfile(contractorAcct.id);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
-        actor_name: 'Zafar Civil & Structural',
+        actor_name: contractorAcct.business_name,
         violation_code: 'GPS_GEOFENCE_BREACH',
         severity: 'CRITICAL',
         summary_en:
@@ -1444,14 +1804,19 @@ export default function KiramanApp() {
         created_at: new Date().toISOString(),
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
-      showBanner('error', 'Gate 2 Blocked: Off-Site GPS', 'Photo uploaded 2.4km away from site pin.');
+      showBanner(
+        'error',
+        `Gate 2 Blocked (${contractorAcct.full_name})`,
+        'Photo uploaded 2.4km away from site pin.'
+      );
     } else if (action === 'gate_duplicate') {
+      selectProfile(contractorAcct.id);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
         project_name: proj.name_en,
         actor_role: 'CONTRACTOR',
-        actor_name: 'Zafar Civil & Structural',
+        actor_name: contractorAcct.business_name,
         violation_code: 'DUPLICATE_POD_DHASH',
         severity: 'CRITICAL',
         summary_en:
@@ -1459,7 +1824,11 @@ export default function KiramanApp() {
         created_at: new Date().toISOString(),
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
-      showBanner('error', 'Gate 3 Blocked: Duplicate Image', 'Perceptual dHash matched a prior delivery.');
+      showBanner(
+        'error',
+        `Gate 3 Blocked (${contractorAcct.full_name})`,
+        'Perceptual dHash matched a prior delivery.'
+      );
     }
   };
 
@@ -1502,7 +1871,7 @@ export default function KiramanApp() {
   };
 
   // =========================================================================
-  // LAUNCH SCREEN: SIGN IN & SIGN UP GATE (Projector-Optimized Monochrome)
+  // LAUNCH SCREEN: SIGN IN & SIGN UP GATE
   // =========================================================================
   if (!currentUser) {
     const filteredLoginProfiles = effectiveProfiles.filter((p) => {
@@ -1521,33 +1890,32 @@ export default function KiramanApp() {
     return (
       <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-[#F5F5F7] text-[#0A0A0A]">
         <div>
-          {/* Top Brand Bar */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[#0A0A0A] flex items-center justify-center text-white font-black text-xl shadow-md">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center text-white font-black text-xl">
                 K
               </div>
               <div>
-                <h1 className="text-base font-extrabold tracking-tight text-[#0A0A0A]">
+                <h1 className="text-base font-black tracking-tight text-[#0A0A0A]">
                   Kiraman
                 </h1>
-                <p className="text-[11px] text-[#71717A] font-medium">
+                <p className="text-xs text-[#3F3F46] font-semibold">
                   Construction Escrow OS
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   notifyFeedback('tap');
                   setPresentationMode((prev) => !prev);
                 }}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${
+                className={`px-3.5 py-2 rounded-full text-xs font-extrabold border ${
                   presentationMode
                     ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                    : `${PAPER_CARD} text-[#52525B]`
+                    : `${PAPER_CARD} text-[#0A0A0A]`
                 } ${APPLE_BTN}`}
               >
                 {presentationMode ? 'Presentation: ON' : 'Presentation'}
@@ -1558,27 +1926,25 @@ export default function KiramanApp() {
                   notifyFeedback('tap');
                   toggleLang();
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
+                className={`px-3.5 py-2 rounded-full text-xs font-extrabold ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
               >
                 {lang === 'en' ? 'اردو' : 'EN'}
               </button>
             </div>
           </div>
 
-          {/* Large Navigation Title */}
-          <div className="mt-6">
+          <div className="mt-7">
             <h2 className="text-3xl font-black tracking-tight text-[#0A0A0A]">
               {authTab === 'login' ? 'Sign In' : 'Create Account'}
             </h2>
-            <p className="mt-1 text-xs text-[#52525B]">
+            <p className="mt-1.5 text-[13px] text-[#3F3F46]">
               {authTab === 'login'
-                ? 'Select your Owner, Contractor, or Supplier account to enter your workspace.'
-                : 'Register a new stakeholder profile directly onto the Kiraman ledger.'}
+                ? 'Choose your Owner, Contractor, or Supplier account.'
+                : 'Register a new stakeholder profile onto the Kiraman ledger.'}
             </p>
           </div>
 
-          {/* Recessed Smoked Glass Segmented Control */}
-          <div className={`mt-4 p-1 rounded-2xl ${SMOKED_WELL} grid grid-cols-2 gap-1`}>
+          <div className={`mt-5 p-1 rounded-2xl ${SMOKED_WELL} grid grid-cols-2 gap-1`}>
             {[
               { id: 'login' as const, label: 'Sign In' },
               { id: 'signup' as const, label: 'Sign Up' },
@@ -1592,10 +1958,10 @@ export default function KiramanApp() {
                     notifyFeedback('tap');
                     setAuthTab(tab.id);
                   }}
-                  className={`py-2 rounded-xl text-xs font-bold ${
+                  className={`py-2.5 rounded-xl text-xs font-extrabold ${
                     active
-                      ? 'bg-white text-[#0A0A0A] shadow-sm'
-                      : 'text-[#71717A] hover:text-[#0A0A0A]'
+                      ? 'bg-[#0A0A0A] text-white shadow-sm'
+                      : 'text-[#3F3F46] hover:text-[#0A0A0A]'
                   } ${APPLE_BTN}`}
                 >
                   {tab.label}
@@ -1604,7 +1970,6 @@ export default function KiramanApp() {
             })}
           </div>
 
-          {/* Quick Resume Last User Pill */}
           {authTab === 'login' && lastUser && (
             <button
               type="button"
@@ -1612,7 +1977,7 @@ export default function KiramanApp() {
                 notifyFeedback('success');
                 selectProfile(lastUser.id);
               }}
-              className={`mt-3.5 w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#0A0A0A] text-white font-bold text-xs shadow-lg shadow-black/15 ${APPLE_BTN}`}
+              className={`mt-4 w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#0A0A0A] text-white font-extrabold text-[13px] shadow-md ${APPLE_BTN}`}
             >
               <span>
                 Continue as {lastUser.full_name} ({lastUser.role})
@@ -1621,21 +1986,20 @@ export default function KiramanApp() {
             </button>
           )}
 
-          {/* TAB A: SIGN IN DIRECTORY */}
           {authTab === 'login' && (
             <div className="mt-4 space-y-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#52525B] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search name, company, or phone..."
                   value={loginSearch}
                   onChange={(e) => setLoginSearch(e.target.value)}
-                  className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A] placeholder-[#71717A] focus:outline-none focus:border-[#0A0A0A]`}
+                  className={`w-full pl-10 pr-3.5 py-3 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A] placeholder-[#71717A] focus:outline-none focus:border-[#0A0A0A]`}
                 />
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex gap-2 overflow-x-auto pb-0.5">
                 {['ALL', 'OWNER', 'CONTRACTOR', 'SUPPLIER'].map((role) => {
                   const active = loginRoleFilter === role;
                   return (
@@ -1646,10 +2010,10 @@ export default function KiramanApp() {
                         notifyFeedback('tap');
                         setLoginRoleFilter(role);
                       }}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 ${
                         active
                           ? 'bg-[#0A0A0A] text-white'
-                          : `${PAPER_CARD} text-[#52525B]`
+                          : `${PAPER_CARD} text-[#3F3F46]`
                       } ${APPLE_BTN}`}
                     >
                       {role === 'ALL' ? 'All Roles' : role}
@@ -1658,9 +2022,9 @@ export default function KiramanApp() {
                 })}
               </div>
 
-              <div className="space-y-2 max-h-[46dvh] overflow-y-auto pr-0.5">
+              <div className="space-y-2.5 max-h-[45dvh] overflow-y-auto pr-0.5">
                 {loading && profiles.length === 0 ? (
-                  <p className="text-xs text-[#71717A] py-6 text-center">
+                  <p className="text-xs text-[#52525B] py-6 text-center">
                     Loading stakeholder accounts...
                   </p>
                 ) : (
@@ -1672,6 +2036,12 @@ export default function KiramanApp() {
                         : role === 'CONTRACTOR'
                         ? HardHat
                         : Truck;
+                    const iconColor =
+                      role === 'OWNER'
+                        ? 'text-[#22C55E]'
+                        : role === 'CONTRACTOR'
+                        ? 'text-[#3B82F6]'
+                        : 'text-[#F59E0B]';
                     return (
                       <button
                         key={prof.id}
@@ -1680,27 +2050,27 @@ export default function KiramanApp() {
                           notifyFeedback('success');
                           selectProfile(prof.id);
                         }}
-                        className={`w-full text-left p-3.5 rounded-2xl ${PAPER_CARD} hover:border-black/25 flex items-center justify-between gap-3 ${APPLE_BTN}`}
+                        className={`w-full text-left p-4 rounded-2xl ${PAPER_CARD} hover:border-[#0A0A0A] flex items-center justify-between gap-3 ${APPLE_BTN}`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className={`w-10 h-10 rounded-2xl ${SMOKED_WELL} flex items-center justify-center shrink-0`}>
-                            <RoleIcon className="w-5 h-5 text-[#0A0A0A]" />
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                            <RoleIcon className={`w-5 h-5 ${iconColor}`} />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="text-sm font-bold text-[#0A0A0A] truncate">
+                              <p className="text-[15px] font-extrabold text-[#0A0A0A] truncate">
                                 {prof.full_name}
                               </p>
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
+                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
                                 {role}
                               </span>
                             </div>
-                            <p className="text-xs text-[#71717A] truncate mt-0.5">
+                            <p className="text-[13px] text-[#3F3F46] truncate mt-0.5">
                               {prof.business_name} • {prof.city || 'Lahore'}
                             </p>
                           </div>
                         </div>
-                        <ArrowUpRight className="w-4 h-4 text-[#71717A] shrink-0" />
+                        <ArrowUpRight className="w-4 h-4 text-[#3F3F46] shrink-0" />
                       </button>
                     );
                   })
@@ -1709,14 +2079,13 @@ export default function KiramanApp() {
             </div>
           )}
 
-          {/* TAB B: SIGN UP NEW ACCOUNT */}
           {authTab === 'signup' && (
             <form onSubmit={handleSignUpAccount} className="mt-4 space-y-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#52525B] mb-1.5">
+                <label className="block text-xs font-extrabold text-[#3F3F46] mb-1.5">
                   Select Your Role
                 </label>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-3 gap-2">
                   {(['OWNER', 'CONTRACTOR', 'SUPPLIER'] as const).map((r) => {
                     const active = signUpRole === r;
                     return (
@@ -1727,10 +2096,10 @@ export default function KiramanApp() {
                           notifyFeedback('tap');
                           setSignUpRole(r);
                         }}
-                        className={`py-2.5 rounded-xl text-[11px] font-bold border ${
+                        className={`py-2.5 rounded-xl text-xs font-extrabold border ${
                           active
                             ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                            : `${PAPER_CARD} text-[#52525B]`
+                            : `${PAPER_CARD} text-[#3F3F46]`
                         } ${APPLE_BTN}`}
                       >
                         {r}
@@ -1740,9 +2109,9 @@ export default function KiramanApp() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     Full Name
                   </label>
                   <input
@@ -1751,11 +2120,11 @@ export default function KiramanApp() {
                     placeholder="Saad Khan"
                     value={signUpName}
                     onChange={(e) => setSignUpName(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     Phone / WhatsApp
                   </label>
                   <input
@@ -1764,13 +2133,13 @@ export default function KiramanApp() {
                     placeholder="+92 300 1234567"
                     value={signUpPhone}
                     onChange={(e) => setSignUpPhone(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                   {signUpRole === 'OWNER'
                     ? 'Project / Estate Name'
                     : signUpRole === 'CONTRACTOR'
@@ -1787,13 +2156,13 @@ export default function KiramanApp() {
                   }
                   value={signUpBusiness}
                   onChange={(e) => setSignUpBusiness(e.target.value)}
-                  className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                  className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     City
                   </label>
                   <input
@@ -1801,11 +2170,11 @@ export default function KiramanApp() {
                     required
                     value={signUpCity}
                     onChange={(e) => setSignUpCity(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     Area / Sector
                   </label>
                   <input
@@ -1813,15 +2182,15 @@ export default function KiramanApp() {
                     placeholder="e.g. DHA Phase 6"
                     value={signUpArea}
                     onChange={(e) => setSignUpArea(e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                    className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                   />
                 </div>
               </div>
 
               {signUpRole === 'CONTRACTOR' && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                    <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                       Specialty
                     </label>
                     <input
@@ -1829,17 +2198,17 @@ export default function KiramanApp() {
                       placeholder="Grey Structure & MEP"
                       value={signUpSpecialty}
                       onChange={(e) => setSignUpSpecialty(e.target.value)}
-                      className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                      className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#52525B] mb-1">
+                    <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                       PEC Category
                     </label>
                     <select
                       value={signUpPec}
                       onChange={(e) => setSignUpPec(e.target.value)}
-                      className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A]`}
+                      className={`w-full px-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A]`}
                     >
                       <option value="PEC C-3">PEC C-3</option>
                       <option value="PEC C-4">PEC C-4</option>
@@ -1853,7 +2222,7 @@ export default function KiramanApp() {
               <button
                 type="submit"
                 disabled={busy}
-                className={`w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white font-extrabold text-xs shadow-lg shadow-black/15 ${APPLE_BTN}`}
+                className={`w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white font-extrabold text-[13px] shadow-md ${APPLE_BTN}`}
               >
                 {busy ? 'Creating Account...' : 'Create Account & Enter Workspace'}
               </button>
@@ -1861,7 +2230,7 @@ export default function KiramanApp() {
           )}
         </div>
 
-        <p className="mt-5 text-center text-[11px] text-[#71717A]">
+        <p className="mt-5 text-center text-xs text-[#52525B]">
           Safari → Share → Add to Home Screen for full-screen iOS app mode.
         </p>
       </div>
@@ -1869,7 +2238,326 @@ export default function KiramanApp() {
   }
 
   // =========================================================================
-  // AUTHENTICATED LIQUID GLASS MONOCHROME WORKSPACE
+  // STANDALONE FULL-SCREEN PAGE A: CONTRACTOR PROFILE & PORTFOLIO
+  // =========================================================================
+  if (activeContractorPage) {
+    const c = activeContractorPage;
+    const isAssigned = activeProj?.assigned_contractor_id === c.id;
+    const completedDeliveries = effectiveOrders.filter(
+      (o) => o.contractor_id === c.id && o.status === 'PAID'
+    ).length;
+
+    return (
+      <div className="min-h-dvh w-full max-w-md mx-auto bg-[#F5F5F7] text-[#0A0A0A] flex flex-col">
+        {/* Sticky Full-Page Navigation Header */}
+        <header
+          className={`sticky top-0 z-30 ${GLASS_CHROME} border-b px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              notifyFeedback('tap');
+              setActiveContractorPage(null);
+            }}
+            className={`px-3 py-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <span className="text-xs font-black uppercase tracking-wider text-[#3F3F46]">
+            Contractor Portfolio
+          </span>
+          <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-[#0A0A0A] text-white">
+            {c.pec_category || 'PEC C-4'}
+          </span>
+        </header>
+
+        <main className="flex-1 px-4 pt-4 pb-28 space-y-5">
+          {/* Architectural Cover Banner & Identity */}
+          <div className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getContractorCoverSvg(c)}
+              alt={c.business_name}
+              className="w-full h-36 object-cover"
+            />
+            <div className="p-4 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-13 h-13 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                    <HardHat className="w-6 h-6 text-[#3B82F6]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="text-lg font-black text-[#0A0A0A] leading-tight">
+                      {c.business_name}
+                    </h1>
+                    <p className="text-[13px] text-[#3F3F46] font-semibold mt-0.5">
+                      {c.full_name} • {c.area || 'Lahore'}, {c.city || 'Lahore'}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-black flex items-center gap-1 shrink-0">
+                  <Star className="w-3.5 h-3.5 fill-white" />
+                  <span>{c.rating || 4.9}</span>
+                </div>
+              </div>
+
+              <p className="text-[13px] text-[#27272A] leading-relaxed">
+                {c.specialty_en ||
+                  'Turnkey Residential & Commercial Grey Structure with 100% BOQ Rate-Lock and GPS Proof-of-Delivery compliance.'}
+              </p>
+
+              {/* Pure Typography Key Metrics Strip */}
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <div className={`p-3 rounded-2xl ${SMOKED_WELL}`}>
+                  <span className="text-[11px] text-[#52525B] block">Experience</span>
+                  <span className="text-sm font-black text-[#0A0A0A]">
+                    {c.experience_years || 9}+ Years
+                  </span>
+                </div>
+                <div className={`p-3 rounded-2xl ${SMOKED_WELL}`}>
+                  <span className="text-[11px] text-[#52525B] block">Completed</span>
+                  <span className="text-sm font-black text-[#0A0A0A]">
+                    {14 + completedDeliveries} Sites
+                  </span>
+                </div>
+                <div className={`p-3 rounded-2xl ${SMOKED_WELL}`}>
+                  <span className="text-[11px] text-[#52525B] block">BOQ Audit</span>
+                  <span className="text-sm font-black text-[#16A34A]">100% Pass</span>
+                </div>
+              </div>
+
+              {/* Direct Call & WhatsApp Action Bar */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`tel:${c.phone || '+923214490122'}`}
+                  className={`py-3 px-3 rounded-2xl ${SMOKED_WELL} text-[#0A0A0A] text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Call Engineer</span>
+                </a>
+                <a
+                  href={cleanWhatsAppUrl(
+                    c.phone,
+                    `Assalam-o-Alaikum ${c.full_name} (${c.business_name}), I viewed your portfolio on Kiraman Escrow OS and want to discuss my site.`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`py-3 px-3 rounded-2xl bg-[#16A34A] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Past Completed Projects Gallery */}
+          <div className="space-y-3">
+            <h2 className="text-base font-black text-[#0A0A0A]">
+              Past Completed Projects & Site Audits
+            </h2>
+            {[
+              {
+                title: '1 Kanal Contemporary Villa — DHA Phase 6',
+                badge: 'PKR 14.5M Escrow • Completed in 7 Months',
+                note: 'Zero BOQ variance • 28 GPS-verified material deliveries',
+              },
+              {
+                title: '10 Marla Corner Residence — Bahria Town',
+                badge: 'PKR 9.2M Escrow • Completed in 5.5 Months',
+                note: 'RCC frame & MEP finishing • 4.9★ Owner rating',
+              },
+            ].map((projItem) => (
+              <div
+                key={projItem.title}
+                className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getPortfolioSiteSvg(projItem.title, projItem.badge)}
+                  alt={projItem.title}
+                  className="w-full h-36 object-cover"
+                />
+                <div className="p-4">
+                  <p className="text-[15px] font-extrabold text-[#0A0A0A]">
+                    {projItem.title}
+                  </p>
+                  <p className="text-[13px] text-[#3F3F46] mt-1">{projItem.note}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+
+        {/* Sticky Bottom Hire Bar */}
+        <div
+          className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
+        >
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => handleHireContractor(c)}
+            className={`w-full py-3.5 rounded-2xl text-[13px] font-extrabold ${
+              isAssigned
+                ? 'bg-[#16A34A] text-white'
+                : 'bg-[#0A0A0A] text-white'
+            } ${APPLE_BTN}`}
+          >
+            {isAssigned
+              ? `Assigned to ${activeProj?.name_en || 'Active Site'} ✓`
+              : `Hire & Assign ${c.business_name} to Active Site`}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // STANDALONE FULL-SCREEN PAGE B: SUPPLIER STOREFRONT & PRODUCT CATALOG
+  // =========================================================================
+  if (activeSupplierStorePage) {
+    const sup = activeSupplierStorePage;
+    const storeListings = effectiveListings.filter(
+      (l) => l.supplier_id === sup.id
+    );
+
+    return (
+      <div className="min-h-dvh w-full max-w-md mx-auto bg-[#F5F5F7] text-[#0A0A0A] flex flex-col">
+        <header
+          className={`sticky top-0 z-30 ${GLASS_CHROME} border-b px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              notifyFeedback('tap');
+              setActiveSupplierStorePage(null);
+            }}
+            className={`px-3 py-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <span className="text-xs font-black uppercase tracking-wider text-[#3F3F46]">
+            Verified Supplier Storefront
+          </span>
+          <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-[#0A0A0A] text-white">
+            BOQ LOCKED
+          </span>
+        </header>
+
+        <main className="flex-1 px-4 pt-4 pb-12 space-y-5">
+          {/* Depot Banner & Contact Bar */}
+          <div className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getDepotBannerSvg(sup)}
+              alt={sup.business_name}
+              className="w-full h-36 object-cover"
+            />
+            <div className="p-4 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-13 h-13 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                    <Store className="w-6 h-6 text-[#F59E0B]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="text-lg font-black text-[#0A0A0A] leading-tight">
+                      {sup.business_name}
+                    </h1>
+                    <p className="text-[13px] text-[#3F3F46] font-semibold mt-0.5">
+                      Proprietor: {sup.full_name} • {sup.area || 'Main Depot'}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-black flex items-center gap-1 shrink-0">
+                  <Star className="w-3.5 h-3.5 fill-white" />
+                  <span>{sup.rating || 4.9}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`tel:${sup.phone || '+923008421904'}`}
+                  className={`py-3 px-3 rounded-2xl ${SMOKED_WELL} text-[#0A0A0A] text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Call Depot</span>
+                </a>
+                <a
+                  href={cleanWhatsAppUrl(
+                    sup.phone,
+                    `Assalam-o-Alaikum ${sup.business_name}, viewing your storefront on Kiraman Escrow OS.`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`py-3 px-3 rounded-2xl bg-[#16A34A] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Storefront Inventory with Product Display Images */}
+          <div className="space-y-3">
+            <h2 className="text-base font-black text-[#0A0A0A]">
+              Storefront Catalog ({storeListings.length} Materials)
+            </h2>
+            {storeListings.map((item) => (
+              <div
+                key={item.id}
+                className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getMaterialVisualSvg(item.category, item.name_en)}
+                  alt={item.name_en}
+                  className="w-full h-36 object-cover"
+                />
+                <div className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-extrabold text-[#16A34A]">
+                        In Stock: {item.stock_qty} {item.unit_en} • Dispatch in{' '}
+                        {item.delivery_hours || 4}h
+                      </span>
+                      <h3 className="text-base font-black text-[#0A0A0A] mt-0.5">
+                        {item.name_en}
+                      </h3>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-lg font-black text-[#0A0A0A] tabular-nums">
+                        {formatPKR(item.locked_rate)}
+                      </p>
+                      <p className="text-xs text-[#52525B]">per {item.unit_en}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      notifyFeedback('tap');
+                      setSelectedListing(item);
+                      setOrderQty('50');
+                      setProposedRate(String(item.locked_rate));
+                      setMarketplaceOpen(true);
+                    }}
+                    className={`w-full py-3 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
+                  >
+                    Order from Storefront via Escrow
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // AUTHENTICATED MAIN WORKSPACE (3-Tier Hierarchy + Semantic Textured Icons)
   // =========================================================================
   const userRole = currentUser.role.toUpperCase();
   const isOwner = userRole === 'OWNER';
@@ -1936,7 +2624,7 @@ export default function KiramanApp() {
         className={`sticky top-0 z-30 ${GLASS_CHROME} border-b px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5`}
       >
         <div className="flex items-center justify-between gap-2">
-          {/* Tapping Kiraman Logo opens Slide-Over Navigation Sidebar */}
+          {/* Kiraman Logo Button -> Opens Slide-Over Sidebar */}
           <button
             type="button"
             onClick={() => {
@@ -1946,61 +2634,59 @@ export default function KiramanApp() {
             }}
             className={`flex items-center gap-2.5 min-w-0 text-left ${APPLE_BTN}`}
           >
-            <div className="w-9 h-9 rounded-xl bg-[#0A0A0A] flex items-center justify-center text-white font-black text-base shrink-0 shadow-sm">
+            <div className="w-10 h-10 rounded-xl krm-icon-tile flex items-center justify-center text-white font-black text-base shrink-0">
               K
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-extrabold text-[#0A0A0A] truncate">
+                <p className="text-[13px] font-black text-[#0A0A0A] truncate">
                   {currentUser.full_name}
                 </p>
-                <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0A0A0A] text-white">
                   {userRole}
                 </span>
               </div>
-              <p className="text-[11px] text-[#71717A] truncate">
+              <p className="text-xs text-[#3F3F46] truncate">
                 {currentUser.business_name}
               </p>
             </div>
           </button>
 
           {/* Collapsible Presentation Mode Control Pill */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                notifyFeedback('tap');
-                if (!presentationMode) {
-                  setPresentationMode(true);
-                  setPresentationCollapsed(false);
-                } else {
-                  setPresentationCollapsed((prev) => !prev);
-                }
-              }}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border ${
-                presentationMode
-                  ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-sm'
-                  : `${PAPER_CARD} text-[#0A0A0A]`
-              } ${APPLE_BTN}`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>Presentation Mode</span>
-              {presentationMode &&
-                (presentationCollapsed ? (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ))}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              notifyFeedback('tap');
+              if (!presentationMode) {
+                setPresentationMode(true);
+                setPresentationCollapsed(false);
+              } else {
+                setPresentationCollapsed((prev) => !prev);
+              }
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 border shrink-0 ${
+              presentationMode
+                ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                : `${PAPER_CARD} text-[#0A0A0A]`
+            } ${APPLE_BTN}`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#22C55E]" />
+            <span>Demo</span>
+            {presentationMode &&
+              (presentationCollapsed ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ))}
+          </button>
         </div>
 
-        {/* Collapsible Presentation Mode Dock */}
+        {/* Collapsible Auto-Role-Switching Presentation Dock */}
         {presentationMode && !presentationCollapsed && (
           <div className={`mt-2.5 p-3 rounded-2xl ${PAPER_CARD} space-y-2.5 animate-krm-sheet`}>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0A0A0A]">
-                Presentation Walkthrough & Gates
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#0A0A0A]">
+                Auto Role-Switching Walkthrough
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -2011,7 +2697,7 @@ export default function KiramanApp() {
                     setPresentationCollapsed(false);
                     setActivePresentationStep('');
                   }}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#DC2626]/10 text-[#DC2626] ${APPLE_BTN}`}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#EF4444]/10 text-[#DC2626] ${APPLE_BTN}`}
                 >
                   Exit
                 </button>
@@ -2021,22 +2707,20 @@ export default function KiramanApp() {
                     notifyFeedback('tap');
                     setPresentationCollapsed(true);
                   }}
-                  title="Collapse Controls"
                   className={`p-1 rounded-lg ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
                 >
-                  <ChevronUp className="w-3.5 h-3.5" />
+                  <ChevronUp className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* 5-Step Guided Lifecycle Strip */}
             <div className="grid grid-cols-5 gap-1">
               {[
-                { id: 'step_order' as const, label: '1. Order' },
-                { id: 'step_escrow' as const, label: '2. Escrow' },
-                { id: 'step_dispatch' as const, label: '3. Transit' },
-                { id: 'step_pod' as const, label: '4. PoD' },
-                { id: 'step_release' as const, label: '5. Paid' },
+                { id: 'step_order' as const, label: '1. Order', sub: 'Builder' },
+                { id: 'step_escrow' as const, label: '2. Escrow', sub: 'Owner' },
+                { id: 'step_dispatch' as const, label: '3. Ship', sub: 'Depot' },
+                { id: 'step_pod' as const, label: '4. PoD', sub: 'Builder' },
+                { id: 'step_release' as const, label: '5. Paid', sub: 'Owner' },
               ].map((s) => {
                 const active = activePresentationStep === s.id;
                 return (
@@ -2044,19 +2728,27 @@ export default function KiramanApp() {
                     key={s.id}
                     type="button"
                     onClick={() => handleRunPresentationAction(s.id)}
-                    className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold text-center border ${
+                    className={`py-1.5 px-1 rounded-xl text-center border ${
                       active
                         ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
                         : `${SMOKED_WELL} text-[#0A0A0A]`
                     } ${APPLE_BTN}`}
                   >
-                    {s.label}
+                    <span className="block text-[10px] font-black leading-tight">
+                      {s.label}
+                    </span>
+                    <span
+                      className={`block text-[9px] font-semibold mt-0.5 ${
+                        active ? 'text-[#22C55E]' : 'text-[#52525B]'
+                      }`}
+                    >
+                      {s.sub}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* 3 Security Gate Stress-Test Triggers */}
             <div className="grid grid-cols-3 gap-1.5">
               {[
                 { id: 'gate_overbill' as const, label: 'Gate 1: BOQ' },
@@ -2069,10 +2761,10 @@ export default function KiramanApp() {
                     key={g.id}
                     type="button"
                     onClick={() => handleRunPresentationAction(g.id)}
-                    className={`py-1.5 px-2 rounded-lg text-[10px] font-bold text-center border ${
+                    className={`py-1.5 px-2 rounded-xl text-[11px] font-extrabold text-center border ${
                       active
-                        ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                        : `${SMOKED_WELL} text-[#52525B]`
+                        ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                        : `${SMOKED_WELL} text-[#3F3F46]`
                     } ${APPLE_BTN}`}
                   >
                     {g.label}
@@ -2085,32 +2777,32 @@ export default function KiramanApp() {
       </header>
 
       {/* ================================================================= */}
-      {/* STRATEGIC FUNCTIONAL ALERT BANNER (Emerald = OK, Red = Error)     */}
+      {/* STRATEGIC FUNCTIONAL ALERT BANNER                                 */}
       {/* ================================================================= */}
       {banner && (
         <div className="px-4 pt-3">
           <div
-            className={`p-3.5 rounded-2xl border flex items-start justify-between gap-2.5 bg-white shadow-sm ${
+            className={`p-3.5 rounded-2xl border-2 flex items-start justify-between gap-2.5 bg-white shadow-sm ${
               banner.type === 'success'
-                ? 'border-[#16A34A]/40'
-                : 'border-[#DC2626]/45 animate-krm-shake'
+                ? 'border-[#22C55E]'
+                : 'border-[#EF4444] animate-krm-shake'
             }`}
           >
             <div className="flex items-start gap-2.5 min-w-0">
               {banner.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
               )}
               <div className="min-w-0">
                 <p
-                  className={`text-xs font-extrabold ${
+                  className={`text-[13px] font-black ${
                     banner.type === 'success' ? 'text-[#16A34A]' : 'text-[#DC2626]'
                   }`}
                 >
                   {banner.title}
                 </p>
-                <p className="text-[11px] text-[#52525B] mt-0.5 leading-snug">
+                <p className="text-xs text-[#27272A] mt-0.5 leading-snug">
                   {banner.detail}
                 </p>
               </div>
@@ -2118,9 +2810,9 @@ export default function KiramanApp() {
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className={`p-1 rounded-lg ${SMOKED_WELL} text-[#52525B] shrink-0 ${APPLE_BTN}`}
+              className={`p-1 rounded-lg ${SMOKED_WELL} text-[#3F3F46] shrink-0 ${APPLE_BTN}`}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -2129,9 +2821,9 @@ export default function KiramanApp() {
       {/* ================================================================= */}
       {/* MAIN SCROLLABLE CONTENT                                           */}
       {/* ================================================================= */}
-      <main className="flex-1 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-4">
+      <main className="flex-1 px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-5">
         {/* --------------------------------------------------------------- */}
-        {/* TAB 1: HOME (Marketplace Card + Hire Contractor Card + Wallet)  */}
+        {/* TAB 1: HOME (3-Tier Hierarchy: Slim Strip -> Hero -> 2-Col Bento)*/}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'home' && (
           <>
@@ -2145,27 +2837,22 @@ export default function KiramanApp() {
                   notifyFeedback('tap');
                   setNewProjectOpen(true);
                 }}
-                className={`px-3 py-1.5 rounded-full ${PAPER_CARD} text-[#0A0A0A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                className={`px-3.5 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Site</span>
               </button>
             </div>
 
-            {/* Active Site Liquid Glass Summary Bar */}
-            <div className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2`}>
+            {/* TIER 1: SLIM CONTEXT STRIP (Pure Typography — Zero Clutter) */}
+            <div className={`px-4 py-3 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-3`}>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
-                  Active Site
-                </span>
-                <p className="text-sm font-extrabold text-[#0A0A0A] truncate mt-0.5">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                  Active Site • Viewing as {userRole}
+                </p>
+                <p className="text-sm font-black text-[#0A0A0A] truncate mt-0.5">
                   {activeProj ? activeProj.name_en : 'No Project Selected'}
                 </p>
-                {activeProj && (
-                  <p className="text-xs text-[#52525B] truncate tabular-nums">
-                    Vault Balance: <strong className="text-[#0A0A0A]">{formatPKR(activeProj.escrow_balance)}</strong>
-                  </p>
-                )}
               </div>
               <button
                 type="button"
@@ -2173,172 +2860,189 @@ export default function KiramanApp() {
                   notifyFeedback('tap');
                   setActiveTab('project');
                 }}
-                className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                className="text-xs font-black text-[#0A0A0A] underline shrink-0"
               >
-                Open Vault
+                Switch Site
               </button>
             </div>
 
-            {/* 1. MATERIAL MARKETPLACE CARD */}
-            <button
-              type="button"
-              onClick={() => {
-                notifyFeedback('tap');
-                setPresentationCollapsed(true);
-                setSelectedSupplierStore(null);
-                setMarketCategory('ALL');
-                setMarketplaceOpen(true);
-              }}
-              className={`w-full text-left p-5 rounded-3xl ${PAPER_CARD} hover:border-black/25 ${APPLE_BTN}`}
-            >
+            {/* TIER 2: OVERSIZED HERO CARD — MATERIAL MARKETPLACE (Warm Amber Textured Icon) */}
+            <div className={`p-5 rounded-3xl ${PAPER_CARD} space-y-4`}>
               <div className="flex items-start justify-between gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#0A0A0A] flex items-center justify-center text-white shrink-0">
-                  <Store className="w-6 h-6" />
+                <div className="w-13 h-13 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                  <Store className="w-6 h-6 text-[#F59E0B]" />
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                  {suppliersList.length} VERIFIED STOREFRONTS
+                <span className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
+                  {suppliersList.length} VERIFIED DEPOTS
                 </span>
               </div>
-              <h2 className="mt-4 text-lg font-extrabold text-[#0A0A0A]">
-                Material Marketplace
-              </h2>
-              <p className="mt-1 text-xs text-[#52525B] leading-relaxed">
-                Explore full supplier storefronts, inspect Cement, Rebar & Brick stock, and contact depots directly.
-              </p>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A0A0A]">
-                <span>Browse {effectiveListings.length} Materials & Storefronts</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </div>
-            </button>
 
-            {/* 2. HIRE A CONTRACTOR CARD */}
-            <button
-              type="button"
-              onClick={() => {
-                notifyFeedback('tap');
-                setPresentationCollapsed(true);
-                setSelectedContractorProfile(null);
-                setHireContractorOpen(true);
-              }}
-              className={`w-full text-left p-5 rounded-3xl ${PAPER_CARD} hover:border-black/25 ${APPLE_BTN}`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className={`w-12 h-12 rounded-2xl ${SMOKED_WELL} flex items-center justify-center text-[#0A0A0A] shrink-0`}>
-                  <UserPlus className="w-6 h-6" />
+              <div>
+                <h2 className="text-xl font-black text-[#0A0A0A]">
+                  Material Marketplace
+                </h2>
+                <p className="mt-1 text-[13px] text-[#3F3F46] leading-relaxed">
+                  Open supplier storefronts, compare Cement, Steel & Brick prices with visual specs, and lock BOQ rates in escrow.
+                </p>
+              </div>
+
+              {/* Pure-Text Category Pills */}
+              <div className="flex flex-wrap gap-1.5">
+                {['OPC Cement', 'Grade-60 Rebar', 'Kiln Bricks', 'Crush Bajri'].map(
+                  (tag) => (
+                    <span
+                      key={tag}
+                      className={`px-2.5 py-1 rounded-md text-xs font-bold ${SMOKED_WELL} text-[#27272A]`}
+                    >
+                      {tag}
+                    </span>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  notifyFeedback('tap');
+                  setPresentationCollapsed(true);
+                  setMarketCategory('ALL');
+                  setMarketplaceOpen(true);
+                }}
+                className={`w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-between ${APPLE_BTN}`}
+              >
+                <span>Explore {effectiveListings.length} Materials & Storefronts</span>
+                <ArrowUpRight className="w-4 h-4 text-[#F59E0B]" />
+              </button>
+            </div>
+
+            {/* TIER 3: 2-COLUMN BENTO SPLIT (Distinct Medium Square Cards) */}
+            <div className="grid grid-cols-2 gap-3.5">
+              {/* Left Bento Card: Hire a Contractor (Blueprint Blue Textured Icon) */}
+              <button
+                type="button"
+                onClick={() => {
+                  notifyFeedback('tap');
+                  setPresentationCollapsed(true);
+                  setHireContractorOpen(true);
+                }}
+                className={`text-left p-4 rounded-3xl ${PAPER_CARD} hover:border-[#0A0A0A] flex flex-col justify-between min-h-[176px] ${APPLE_BTN}`}
+              >
+                <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center">
+                  <HardHat className="w-5 h-5 text-[#3B82F6]" />
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                  PEC LICENSED
-                </span>
-              </div>
-              <h2 className="mt-4 text-lg font-extrabold text-[#0A0A0A]">
-                Hire a Contractor
-              </h2>
-              <p className="mt-1 text-xs text-[#52525B] leading-relaxed">
-                Inspect Fiverr-style contractor profiles, ratings, past site photos, and direct Call or WhatsApp links.
-              </p>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A0A0A]">
-                <span>
-                  {activeProj?.assigned_contractor_name
-                    ? `Assigned: ${activeProj.assigned_contractor_name}`
-                    : `View ${contractorsList.length} Contractor Profiles`}
-                </span>
-                <ArrowUpRight className="w-4 h-4" />
-              </div>
-            </button>
 
-            {/* CONTRACTOR / SUPPLIER WALLET & RECEIVED TRANSACTIONS */}
+                <div className="mt-4">
+                  <span className="text-[11px] font-extrabold text-[#3B82F6] uppercase tracking-wider">
+                    {contractorsList.length} PEC Builders
+                  </span>
+                  <h3 className="text-base font-black text-[#0A0A0A] mt-0.5 leading-snug">
+                    Hire Contractor
+                  </h3>
+                  <p className="text-xs text-[#3F3F46] mt-1 line-clamp-2">
+                    View past site portfolios, ratings & call directly.
+                  </p>
+                </div>
+              </button>
+
+              {/* Right Bento Card: Escrow Vault / Wallet (Emerald Green Textured Icon) */}
+              <button
+                type="button"
+                onClick={() => {
+                  notifyFeedback('tap');
+                  setActiveTab('project');
+                }}
+                className={`text-left p-4 rounded-3xl ${PAPER_CARD} hover:border-[#0A0A0A] flex flex-col justify-between min-h-[176px] ${APPLE_BTN}`}
+              >
+                <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center">
+                  {isOwner ? (
+                    <Lock className="w-5 h-5 text-[#22C55E]" />
+                  ) : (
+                    <Wallet className="w-5 h-5 text-[#22C55E]" />
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <span className="text-[11px] font-extrabold text-[#16A34A] uppercase tracking-wider">
+                    {isOwner ? 'Escrow Vault' : 'Settled Wallet'}
+                  </span>
+                  <h3 className="text-base font-black text-[#0A0A0A] mt-0.5 tabular-nums truncate">
+                    {isOwner
+                      ? formatPKR(escrowBal)
+                      : formatPKR(
+                          isContractor
+                            ? walletStats.contractorEarnings
+                            : walletStats.totalSettled
+                        )}
+                  </h3>
+                  <p className="text-xs text-[#3F3F46] mt-1 line-clamp-2">
+                    {isOwner
+                      ? 'Add budget, withdraw & inspect deliveries.'
+                      : 'View payouts, active orders & receipts.'}
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {/* CONTRACTOR / SUPPLIER PAYOUT LEDGER ON HOME */}
             {(isContractor || isSupplier) && (
               <div className={`p-4 rounded-3xl ${PAPER_CARD} space-y-3`}>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#0A0A0A] flex items-center justify-center text-white">
-                      <Wallet className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-[#0A0A0A]">
-                        {isContractor ? 'Contractor Wallet' : 'Supplier Settlement Wallet'}
-                      </h3>
-                      <p className="text-[11px] text-[#71717A]">
-                        Verified payouts & escrowed milestones
-                      </p>
-                    </div>
+                  <div>
+                    <h3 className="text-base font-black text-[#0A0A0A]">
+                      {isContractor ? 'Contractor Payouts' : 'Supplier Settlements'}
+                    </h3>
+                    <p className="text-xs text-[#3F3F46]">
+                      Pipeline in escrow: {formatPKR(walletStats.totalEscrowed)}
+                    </p>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#16A34A]/10 text-[#16A34A]">
-                    PKR LEDGER
+                  <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-[#16A34A]/10 text-[#16A34A]">
+                    {walletStats.settledOrders.length} Paid
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className={`p-3 rounded-2xl ${SMOKED_WELL}`}>
-                    <p className="text-[10px] uppercase tracking-wider text-[#71717A] font-bold">
-                      {isContractor ? 'Received Payouts' : 'Total Settled'}
-                    </p>
-                    <p className="mt-1 text-base font-black text-[#16A34A] tabular-nums">
-                      {formatPKR(
-                        isContractor
-                          ? walletStats.contractorEarnings
-                          : walletStats.totalSettled
-                      )}
-                    </p>
-                  </div>
-                  <div className={`p-3 rounded-2xl ${SMOKED_WELL}`}>
-                    <p className="text-[10px] uppercase tracking-wider text-[#71717A] font-bold">
-                      In Escrow Pipeline
-                    </p>
-                    <p className="mt-1 text-base font-black text-[#0A0A0A] tabular-nums">
-                      {formatPKR(walletStats.totalEscrowed)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 pt-1">
-                  <p className="text-[11px] font-bold text-[#52525B]">
-                    Received Transactions ({walletStats.settledOrders.length})
+                {walletStats.settledOrders.length === 0 ? (
+                  <p className={`text-xs text-[#3F3F46] ${SMOKED_WELL} p-3.5 rounded-2xl`}>
+                    No completed payouts yet. Once the Owner verifies a Site PoD photo, your receipt appears here.
                   </p>
-                  {walletStats.settledOrders.length === 0 ? (
-                    <p className={`text-xs text-[#71717A] ${SMOKED_WELL} p-3 rounded-xl`}>
-                      No completed payouts yet. Verified PoD deliveries appear here with shareable receipts.
-                    </p>
-                  ) : (
-                    walletStats.settledOrders.slice(0, 4).map((ord) => (
-                      <div
-                        key={ord.id}
-                        className={`p-3 rounded-2xl ${SMOKED_WELL} flex items-center justify-between gap-2`}
-                      >
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0A0A0A] truncate">
-                            {ord.order_code} • {ord.material_name_en}
-                          </p>
-                          <p className="text-[11px] text-[#16A34A] font-bold tabular-nums">
-                            +{formatPKR(
-                              isContractor
-                                ? Math.round(Number(ord.settled_amount ?? ord.total_cost) * 0.12)
-                                : ord.settled_amount ?? ord.total_cost
-                            )}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            notifyFeedback('tap');
-                            setReceiptOrder(ord);
-                          }}
-                          className={`px-2.5 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-[11px] font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
-                        >
-                          <Receipt className="w-3.5 h-3.5" />
-                          <span>Receipt</span>
-                        </button>
+                ) : (
+                  walletStats.settledOrders.slice(0, 3).map((ord) => (
+                    <div
+                      key={ord.id}
+                      className={`p-3.5 rounded-2xl ${SMOKED_WELL} flex items-center justify-between gap-2`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-extrabold text-[#0A0A0A] truncate">
+                          {ord.order_code} • {ord.material_name_en}
+                        </p>
+                        <p className="text-xs text-[#16A34A] font-extrabold tabular-nums">
+                          +{formatPKR(
+                            isContractor
+                              ? Math.round(Number(ord.settled_amount ?? ord.total_cost) * 0.12)
+                              : ord.settled_amount ?? ord.total_cost
+                          )}
+                        </p>
                       </div>
-                    ))
-                  )}
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          notifyFeedback('tap');
+                          setReceiptOrder(ord);
+                        }}
+                        className={`px-3 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+                      >
+                        <Receipt className="w-3.5 h-3.5" />
+                        <span>Receipt</span>
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </>
         )}
 
         {/* --------------------------------------------------------------- */}
-        {/* TAB 2: PROJECT VIEW (Prominent Matte-Black Vault + White Orders)*/}
+        {/* TAB 2: PROJECT (Obsidian Escrow Vault w/ Add & Withdraw + Orders)*/}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'project' && (
           <>
@@ -2348,8 +3052,8 @@ export default function KiramanApp() {
 
             {!activeProj ? (
               <div className={`p-6 rounded-3xl ${PAPER_CARD} text-center space-y-3`}>
-                <p className="text-sm font-bold text-[#0A0A0A]">No Active Project</p>
-                <p className="text-xs text-[#71717A]">
+                <p className="text-base font-black text-[#0A0A0A]">No Active Project</p>
+                <p className="text-[13px] text-[#3F3F46]">
                   Create a project site and fund its escrow vault to begin.
                 </p>
                 <button
@@ -2358,14 +3062,14 @@ export default function KiramanApp() {
                     notifyFeedback('tap');
                     setNewProjectOpen(true);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                  className={`px-5 py-3 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
                 >
                   + Create Project Vault
                 </button>
               </div>
             ) : (
               <>
-                {/* Project Switcher + Add + Remove Project */}
+                {/* Project Switcher + Add + Remove */}
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={activeProj.id}
@@ -2373,7 +3077,7 @@ export default function KiramanApp() {
                       notifyFeedback('tap');
                       selectProject(e.target.value);
                     }}
-                    className={`flex-1 ${PAPER_CARD} rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]`}
+                    className={`flex-1 ${PAPER_CARD} rounded-2xl px-3.5 py-3 text-[13px] font-extrabold text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]`}
                   >
                     {effectiveProjects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -2389,7 +3093,7 @@ export default function KiramanApp() {
                       setNewProjectOpen(true);
                     }}
                     title="New Project"
-                    className={`p-2.5 rounded-2xl ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
+                    className={`p-3 rounded-2xl ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -2401,94 +3105,107 @@ export default function KiramanApp() {
                       setDeleteProjectConfirm(true);
                     }}
                     title="Remove Project"
-                    className={`p-2.5 rounded-2xl ${PAPER_CARD} text-[#DC2626] ${APPLE_BTN}`}
+                    className={`p-3 rounded-2xl ${PAPER_CARD} text-[#DC2626] ${APPLE_BTN}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* TIER 1: PROMINENT MATTE-OBSIDIAN ESCROW VAULT (Inverted High-Contrast Card) */}
-                <div className="p-5 rounded-3xl bg-[#0A0A0A] text-white border border-black shadow-[0_18px_40px_rgba(0,0,0,0.18)] space-y-4">
-                  <div className="flex items-start justify-between gap-2">
+                {/* TIER 1 ANCHOR: MATTE-OBSIDIAN ESCROW VAULT WITH TWO-WAY TREASURY CONTROLS */}
+                <div className="p-5 rounded-3xl bg-[#0A0A0A] text-white border border-black shadow-[0_18px_40px_rgba(0,0,0,0.2)] space-y-4">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] animate-pulse" />
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-white">
-                          Escrow Vault Protected
-                        </span>
-                      </div>
-                      <p className="mt-2.5 text-[11px] text-zinc-400 font-medium">
-                        Available Locked Balance
-                      </p>
-                      <h2 className="text-2xl font-black tracking-tight text-white tabular-nums">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#22C55E]">
+                        Project Escrow Treasury
+                      </span>
+                      <h2 className="mt-1 text-3xl font-black tracking-tight text-white tabular-nums">
                         {formatPKR(escrowBal)}
                       </h2>
-                      <p className="text-[11px] text-zinc-400 flex items-center gap-1 mt-1">
-                        <MapPin className="w-3 h-3 text-white" />
+                      <p className="text-xs text-zinc-300 mt-1">
                         {activeProj.location_label || 'GPS Geofenced Site'}
                       </p>
                     </div>
-                    <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
-                      <Lock className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                      <Lock className="w-6 h-6 text-[#22C55E]" />
                     </div>
                   </div>
 
+                  {/* Pure Typography Vault Breakdown */}
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="p-2.5 rounded-2xl bg-white/[0.07] border border-white/10">
-                      <p className="text-[10px] text-zinc-400">Total Budget</p>
-                      <p className="text-xs font-extrabold text-white mt-0.5 tabular-nums">
+                    <div className="p-3 rounded-2xl bg-white/[0.08]">
+                      <span className="text-[11px] text-zinc-400 block">Total Budget</span>
+                      <span className="text-xs font-extrabold text-white mt-0.5 block tabular-nums">
                         {formatPKR(budgetTotal)}
-                      </p>
+                      </span>
                     </div>
-                    <div className="p-2.5 rounded-2xl bg-white/[0.07] border border-white/10">
-                      <p className="text-[10px] text-zinc-400">In Vault</p>
-                      <p className="text-xs font-extrabold text-white mt-0.5 tabular-nums">
-                        {formatPKR(escrowBal)}
-                      </p>
+                    <div className="p-3 rounded-2xl bg-white/[0.08]">
+                      <span className="text-[11px] text-zinc-400 block">Unlocked</span>
+                      <span className="text-xs font-extrabold text-white mt-0.5 block tabular-nums">
+                        {formatPKR(withdrawableBalance)}
+                      </span>
                     </div>
-                    <div className="p-2.5 rounded-2xl bg-white/[0.07] border border-white/10">
-                      <p className="text-[10px] text-zinc-400">Disbursed</p>
-                      <p className="text-xs font-extrabold text-[#22C55E] mt-0.5 tabular-nums">
+                    <div className="p-3 rounded-2xl bg-white/[0.08]">
+                      <span className="text-[11px] text-zinc-400 block">Disbursed</span>
+                      <span className="text-xs font-extrabold text-[#22C55E] mt-0.5 block tabular-nums">
                         {formatPKR(disbursedBal)}
-                      </p>
+                      </span>
                     </div>
                   </div>
 
-                  {/* Strategic Emerald Green Progress Bar */}
+                  {/* Emerald Progress Bar */}
                   <div>
-                    <div className="flex justify-between text-[11px] mb-1.5">
-                      <span className="text-zinc-400">Verified Work & Payout Progress</span>
-                      <span className="font-extrabold text-[#22C55E] tabular-nums">{spentPct}%</span>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-zinc-300 font-semibold">
+                        Verified Work Disbursed
+                      </span>
+                      <span className="font-black text-[#22C55E] tabular-nums">
+                        {spentPct}%
+                      </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
                       <div
-                        className="h-full bg-[#16A34A] rounded-full transition-all duration-300"
+                        className="h-full bg-[#22C55E] rounded-full transition-all duration-300"
                         style={{ width: `${spentPct}%` }}
                       />
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/12 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="bg-white/[0.06] rounded-xl p-2.5">
-                      <span className="text-zinc-400 block">Verified Deliveries</span>
-                      <span className="font-extrabold text-white text-sm">
-                        {projectOrders.filter((o) => o.status === 'PAID').length} Completed
-                      </span>
-                    </div>
-                    <div className="bg-white/[0.06] rounded-xl p-2.5">
-                      <span className="text-zinc-400 block">Assigned Contractor</span>
-                      <span className="font-extrabold text-white text-xs truncate block mt-0.5">
-                        {activeProj.assigned_contractor_name || 'Unassigned'}
-                      </span>
-                    </div>
+                  {/* TWO-WAY TREASURY BUTTONS: ADD BUDGET & WITHDRAW FUNDS */}
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        notifyFeedback('tap');
+                        setVaultAmountInput('500000');
+                        setVaultModalMode('TOP_UP');
+                      }}
+                      className={`py-3 px-3 rounded-2xl bg-white text-[#0A0A0A] text-[13px] font-black flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                    >
+                      <Plus className="w-4 h-4 text-[#16A34A]" />
+                      <span>Add Budget</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        notifyFeedback('tap');
+                        setVaultAmountInput(
+                          String(Math.min(500000, withdrawableBalance || 500000))
+                        );
+                        setVaultModalMode('WITHDRAW');
+                      }}
+                      className={`py-3 px-3 rounded-2xl bg-white/12 border border-white/20 text-white text-[13px] font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                    >
+                      <ArrowDownLeft className="w-4 h-4 text-white" />
+                      <span>Withdraw</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* CURRENT ORDER REQUESTS (Crisp Paper White Cards) */}
+                {/* ACTIVE ORDER REQUESTS (Clean Cards with Single Primary Action) */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-[#0A0A0A]">
-                      Current Order Requests ({projectOrders.length})
+                    <h3 className="text-base font-black text-[#0A0A0A]">
+                      Order Requests ({projectOrders.length})
                     </h3>
                     <button
                       type="button"
@@ -2497,15 +3214,15 @@ export default function KiramanApp() {
                         setPresentationCollapsed(true);
                         setMarketplaceOpen(true);
                       }}
-                      className={`px-3 py-1.5 rounded-full bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                      className={`px-3.5 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
                     >
                       + Order Material
                     </button>
                   </div>
 
                   {projectOrders.length === 0 ? (
-                    <div className={`p-5 rounded-2xl ${PAPER_CARD} text-center text-xs text-[#71717A]`}>
-                      No order requests yet. Tap <strong className="text-[#0A0A0A]">+ Order Material</strong> to requisition supplies.
+                    <div className={`p-5 rounded-3xl ${PAPER_CARD} text-center text-[13px] text-[#3F3F46]`}>
+                      No material orders yet. Tap <strong className="text-[#0A0A0A]">+ Order Material</strong> to requisition supplies.
                     </div>
                   ) : (
                     projectOrders.map((order) => {
@@ -2518,38 +3235,38 @@ export default function KiramanApp() {
                       return (
                         <div
                           key={order.id}
-                          className={`p-4 rounded-2xl border space-y-3 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] ${
+                          className={`p-4 rounded-3xl border-2 space-y-3.5 bg-white ${
                             isFlagged
-                              ? 'border-[#DC2626]/50'
+                              ? 'border-[#EF4444]'
                               : isPaid
-                              ? 'border-[#16A34A]/35'
-                              : 'border-black/[0.08]'
+                              ? 'border-[#22C55E]'
+                              : 'border-[#D4D4D8]'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="text-xs font-black text-[#0A0A0A]">
                                   {order.order_code}
                                 </span>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
                                     isFlagged
-                                      ? 'bg-[#DC2626]/10 text-[#DC2626]'
+                                      ? 'bg-[#EF4444]/10 text-[#DC2626]'
                                       : isPaid
-                                      ? 'bg-[#16A34A]/10 text-[#16A34A]'
+                                      ? 'bg-[#22C55E]/15 text-[#16A34A]'
                                       : `${SMOKED_WELL} text-[#0A0A0A]`
                                   }`}
                                 >
                                   {order.status.replace('_', ' ')}
                                 </span>
                               </div>
-                              <p className="text-sm font-bold text-[#0A0A0A] mt-1">
+                              <p className="text-[15px] font-extrabold text-[#0A0A0A] mt-1">
                                 {order.ordered_qty} {order.unit_en} •{' '}
                                 {order.material_name_en}
                               </p>
-                              <p className="text-[11px] text-[#71717A] tabular-nums">
-                                Supplier: {order.supplier_name} •{' '}
+                              <p className="text-xs text-[#3F3F46] mt-0.5 tabular-nums">
+                                {order.supplier_name} •{' '}
                                 <strong className="text-[#0A0A0A]">
                                   {formatPKR(order.total_cost)}
                                 </strong>
@@ -2568,7 +3285,7 @@ export default function KiramanApp() {
                                   setShowFlagForm(false);
                                   setInspectOrder(order);
                                 }}
-                                className={`w-14 h-14 rounded-xl overflow-hidden ${SMOKED_WELL} flex flex-col items-center justify-center shrink-0 ${APPLE_BTN}`}
+                                className={`w-15 h-15 rounded-2xl overflow-hidden ${SMOKED_WELL} flex flex-col items-center justify-center shrink-0 ${APPLE_BTN}`}
                               >
                                 {photoUrl ? (
                                   // eslint-disable-next-line @next/next/no-img-element
@@ -2580,8 +3297,8 @@ export default function KiramanApp() {
                                 ) : (
                                   <>
                                     <Camera className="w-4 h-4 text-[#0A0A0A]" />
-                                    <span className="text-[9px] text-[#0A0A0A] font-bold mt-0.5">
-                                      Inspect
+                                    <span className="text-[10px] text-[#0A0A0A] font-extrabold mt-0.5">
+                                      Photo
                                     </span>
                                   </>
                                 )}
@@ -2589,21 +3306,22 @@ export default function KiramanApp() {
                             )}
                           </div>
 
+                          {/* Pure-Typography 4-Step Progress Bar */}
                           {!isFlagged && (
-                            <div className="grid grid-cols-4 gap-1">
+                            <div className="grid grid-cols-4 gap-1.5">
                               {['Approved', 'Escrow', 'Transit', 'Paid'].map(
                                 (label, idx) => (
                                   <div key={label} className="space-y-1">
                                     <div
-                                      className={`h-1.5 rounded-full ${
+                                      className={`h-2 rounded-full ${
                                         step > idx
-                                          ? 'bg-[#16A34A]'
+                                          ? 'bg-[#22C55E]'
                                           : step === idx
                                           ? 'bg-[#0A0A0A]'
-                                          : 'bg-black/10'
+                                          : 'bg-[#E4E4E7]'
                                       }`}
                                     />
-                                    <p className="text-[9px] text-[#71717A] text-center font-medium">
+                                    <p className="text-[11px] text-[#3F3F46] text-center font-bold">
                                       {label}
                                     </p>
                                   </div>
@@ -2612,13 +3330,14 @@ export default function KiramanApp() {
                             </div>
                           )}
 
-                          <div className="flex flex-wrap gap-2 pt-1">
+                          {/* Role-Appropriate Next Action */}
+                          <div className="flex flex-wrap gap-2 pt-0.5">
                             {isOwner && order.status === 'PENDING_APPROVAL' && (
                               <button
                                 type="button"
                                 disabled={busy}
                                 onClick={() => handleOwnerApproveEscrow(order)}
-                                className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                                className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
                               >
                                 Approve & Lock Escrow ({formatPKR(order.total_cost)})
                               </button>
@@ -2630,7 +3349,7 @@ export default function KiramanApp() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleSupplierDispatch(order)}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                                  className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
                                 >
                                   Dispatch Material & Issue Waybill
                                 </button>
@@ -2642,9 +3361,9 @@ export default function KiramanApp() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => triggerPodCamera(order)}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                                  className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
                                 >
-                                  <Camera className="w-4 h-4" />
+                                  <Camera className="w-4 h-4 text-[#3B82F6]" />
                                   <span>Capture Site PoD Photo</span>
                                 </button>
                               )}
@@ -2659,10 +3378,10 @@ export default function KiramanApp() {
                                     setShowFlagForm(false);
                                     setInspectOrder(order);
                                   }}
-                                  className={`flex-1 py-2.5 px-3 rounded-xl bg-[#16A34A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                                  className={`flex-1 py-3 px-4 rounded-2xl bg-[#16A34A] text-white text-[13px] font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                                 >
                                   <Eye className="w-4 h-4" />
-                                  <span>View Photo & Verify</span>
+                                  <span>Inspect Photo & Verify</span>
                                 </button>
                                 {isOwner && (
                                   <button
@@ -2673,10 +3392,10 @@ export default function KiramanApp() {
                                       setShowFlagForm(true);
                                       setInspectOrder(order);
                                     }}
-                                    className={`py-2.5 px-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
+                                    className={`py-3 px-3.5 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/40 text-[#DC2626] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
                                   >
-                                    <Flag className="w-3.5 h-3.5" />
-                                    <span>Red Flag</span>
+                                    <Flag className="w-4 h-4" />
+                                    <span>Flag</span>
                                   </button>
                                 )}
                               </>
@@ -2692,9 +3411,9 @@ export default function KiramanApp() {
                                   setPresentationCollapsed(true);
                                   setReceiptOrder(order);
                                 }}
-                                className={`py-2 px-3 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-bold flex items-center gap-1.5 ${APPLE_BTN}`}
+                                className={`py-2.5 px-3.5 rounded-2xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
                               >
-                                <Receipt className="w-3.5 h-3.5" />
+                                <Receipt className="w-4 h-4" />
                                 <span>Receipt</span>
                               </button>
                             )}
@@ -2710,7 +3429,7 @@ export default function KiramanApp() {
         )}
 
         {/* --------------------------------------------------------------- */}
-        {/* TAB 3: HISTORY & SITE PHOTOS SENT BY CONTRACTOR                 */}
+        {/* TAB 3: HISTORY (Site Photos, Vault Top-Ups/Withdrawals, Receipts)*/}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'history' && (
           <>
@@ -2724,15 +3443,15 @@ export default function KiramanApp() {
                   notifyFeedback('tap');
                   void refresh();
                 }}
-                className={`p-2 rounded-full ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
+                className={`p-2.5 rounded-full ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-4 h-4" />
               </button>
             </div>
 
             {/* Site Photos Sent by Contractor */}
             <div className="space-y-2.5">
-              <h2 className="text-sm font-extrabold text-[#0A0A0A]">
+              <h2 className="text-base font-black text-[#0A0A0A]">
                 Contractor Site Photos (
                 {
                   effectiveOrders.filter(
@@ -2755,11 +3474,11 @@ export default function KiramanApp() {
                   o.status === 'PAID' ||
                   o.status === 'FLAGGED'
               ).length === 0 ? (
-                <div className={`p-4 rounded-2xl ${PAPER_CARD} text-xs text-[#71717A]`}>
+                <div className={`p-4 rounded-2xl ${PAPER_CARD} text-[13px] text-[#3F3F46]`}>
                   No site delivery photos uploaded yet.
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-3">
                   {effectiveOrders
                     .filter(
                       (o) =>
@@ -2793,15 +3512,15 @@ export default function KiramanApp() {
                             ) : (
                               <div className="text-center p-2">
                                 <Camera className="w-5 h-5 text-[#0A0A0A] mx-auto" />
-                                <span className="text-[10px] text-[#52525B] block mt-1 font-medium">
-                                  GPS & dHash Record
+                                <span className="text-[11px] text-[#3F3F46] block mt-1 font-bold">
+                                  GPS & dHash Proof
                                 </span>
                               </div>
                             )}
                             <span
-                              className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
+                              className={`absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
                                 ord.status === 'FLAGGED'
-                                  ? 'bg-[#DC2626] text-white'
+                                  ? 'bg-[#EF4444] text-white'
                                   : ord.status === 'PAID'
                                   ? 'bg-[#16A34A] text-white'
                                   : 'bg-[#0A0A0A] text-white'
@@ -2814,11 +3533,11 @@ export default function KiramanApp() {
                                 : 'REVIEW'}
                             </span>
                           </div>
-                          <div className="p-2.5">
-                            <p className="text-xs font-bold text-[#0A0A0A] truncate">
+                          <div className="p-3">
+                            <p className="text-xs font-extrabold text-[#0A0A0A] truncate">
                               {ord.order_code}
                             </p>
-                            <p className="text-[10px] text-[#71717A] truncate">
+                            <p className="text-xs text-[#3F3F46] truncate">
                               {ord.material_name_en}
                             </p>
                           </div>
@@ -2829,34 +3548,68 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Transaction Ledger */}
+            {/* Vault Top-Ups & Withdrawals */}
+            {combinedVaultEntries.length > 0 && (
+              <div className="space-y-2.5">
+                <h3 className="text-base font-black text-[#0A0A0A]">
+                  Vault Treasury Activity ({combinedVaultEntries.length})
+                </h3>
+                {combinedVaultEntries.map((v) => (
+                  <div
+                    key={v.id}
+                    className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-extrabold text-[#0A0A0A]">
+                        {v.type === 'TOP_UP'
+                          ? 'Escrow Budget Top-Up'
+                          : 'Escrow Funds Withdrawal'}
+                      </p>
+                      <p className="text-xs text-[#3F3F46] truncate">
+                        {v.project_name} • {v.rail}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-sm font-black tabular-nums shrink-0 ${
+                        v.type === 'TOP_UP' ? 'text-[#16A34A]' : 'text-[#0A0A0A]'
+                      }`}
+                    >
+                      {v.type === 'TOP_UP' ? '+' : '-'}
+                      {formatPKR(v.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Order Transaction Ledger */}
             <div className="space-y-2.5">
-              <h3 className="text-sm font-extrabold text-[#0A0A0A]">
-                Transaction History ({effectiveOrders.length})
+              <h3 className="text-base font-black text-[#0A0A0A]">
+                Material Receipts ({effectiveOrders.length})
               </h3>
               {effectiveOrders.length === 0 ? (
-                <div className={`p-4 rounded-2xl ${PAPER_CARD} text-xs text-[#71717A]`}>
-                  No transactions recorded yet.
+                <div className={`p-4 rounded-2xl ${PAPER_CARD} text-[13px] text-[#3F3F46]`}>
+                  No material transactions recorded yet.
                 </div>
               ) : (
                 effectiveOrders.map((ord) => (
                   <div
                     key={ord.id}
-                    className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
+                    className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-extrabold text-[#0A0A0A]">
+                        <span className="text-xs font-black text-[#0A0A0A]">
                           {ord.order_code}
                         </span>
-                        <span className="text-[10px] text-[#71717A]">
+                        <span className="text-xs text-[#52525B]">
                           • {ord.status.replace('_', ' ')}
                         </span>
                       </div>
-                      <p className="text-xs text-[#52525B] truncate mt-0.5">
+                      <p className="text-[13px] text-[#27272A] font-semibold truncate mt-0.5">
                         {ord.ordered_qty} {ord.unit_en} {ord.material_name_en}
                       </p>
-                      <p className="text-xs font-extrabold text-[#16A34A] mt-0.5 tabular-nums">
+                      <p className="text-[13px] font-black text-[#16A34A] mt-0.5 tabular-nums">
                         {formatPKR(ord.settled_amount ?? ord.total_cost)}
                       </p>
                     </div>
@@ -2867,7 +3620,7 @@ export default function KiramanApp() {
                         notifyFeedback('tap');
                         setReceiptOrder(ord);
                       }}
-                      className={`px-3 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+                      className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 ${APPLE_BTN}`}
                     >
                       <Receipt className="w-3.5 h-3.5" />
                       <span>Receipt</span>
@@ -2877,26 +3630,26 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Security & Red-Flag Log */}
+            {/* Security & Red-Flag Audit Log */}
             {visibleSecurityLogs.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="text-sm font-extrabold text-[#DC2626]">
+              <div className="space-y-2.5">
+                <h3 className="text-base font-black text-[#DC2626]">
                   Security & Red-Flag Audit ({visibleSecurityLogs.length})
                 </h3>
                 {visibleSecurityLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-3.5 rounded-2xl bg-white border border-[#DC2626]/35 space-y-1"
+                    className="p-4 rounded-2xl bg-white border-2 border-[#EF4444] space-y-1"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold text-[#DC2626] uppercase">
+                      <span className="text-xs font-black text-[#DC2626] uppercase">
                         {log.violation_code.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[10px] text-[#71717A]">
+                      <span className="text-xs text-[#52525B] font-semibold">
                         {log.actor_name}
                       </span>
                     </div>
-                    <p className="text-xs text-[#0A0A0A] leading-snug">
+                    <p className="text-[13px] text-[#0A0A0A] leading-snug">
                       {log.summary_en}
                     </p>
                   </div>
@@ -2907,7 +3660,7 @@ export default function KiramanApp() {
         )}
 
         {/* --------------------------------------------------------------- */}
-        {/* TAB 4: UNIVERSAL SEARCH (Contractors, Suppliers, Materials, Txns)*/}
+        {/* TAB 4: UNIVERSAL SEARCH                                         */}
         {/* --------------------------------------------------------------- */}
         {activeTab === 'search' && (
           <>
@@ -2916,19 +3669,19 @@ export default function KiramanApp() {
             </h1>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#52525B] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Contractors, Suppliers, Materials, Receipts..."
                 value={globalSearchQuery}
                 onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                className={`w-full pl-10 pr-9 py-3 rounded-2xl ${PAPER_CARD} text-xs text-[#0A0A0A] placeholder-[#71717A] focus:outline-none focus:border-[#0A0A0A]`}
+                className={`w-full pl-10 pr-9 py-3.5 rounded-2xl ${PAPER_CARD} text-[13px] text-[#0A0A0A] placeholder-[#71717A] focus:outline-none focus:border-[#0A0A0A]`}
               />
               {globalSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setGlobalSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52525B]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2954,10 +3707,10 @@ export default function KiramanApp() {
                       notifyFeedback('tap');
                       setSearchScope(chip.id);
                     }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                    className={`px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 ${
                       active
                         ? 'bg-[#0A0A0A] text-white'
-                        : `${PAPER_CARD} text-[#52525B]`
+                        : `${PAPER_CARD} text-[#3F3F46]`
                     } ${APPLE_BTN}`}
                   >
                     {chip.label}
@@ -2968,20 +3721,20 @@ export default function KiramanApp() {
 
             {(searchScope === 'all' || searchScope === 'materials') &&
               matchedMaterials.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#71717A]">
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#52525B]">
                     Materials
                   </h3>
                   {matchedMaterials.map((item) => (
                     <div
                       key={item.id}
-                      className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
+                      className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0A0A0A] truncate">
+                        <p className="text-[14px] font-extrabold text-[#0A0A0A] truncate">
                           {item.name_en}
                         </p>
-                        <p className="text-[11px] text-[#71717A] truncate tabular-nums">
+                        <p className="text-xs text-[#3F3F46] truncate tabular-nums">
                           {item.supplier_name} • {formatPKR(item.locked_rate)} / {item.unit_en}
                         </p>
                       </div>
@@ -2994,7 +3747,7 @@ export default function KiramanApp() {
                           setProposedRate(String(item.locked_rate));
                           setMarketplaceOpen(true);
                         }}
-                        className={`px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                        className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
                       >
                         Order
                       </button>
@@ -3005,42 +3758,33 @@ export default function KiramanApp() {
 
             {(searchScope === 'all' || searchScope === 'suppliers') &&
               matchedSuppliers.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#71717A]">
-                    Suppliers & Depots
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#52525B]">
+                    Supplier Storefronts
                   </h3>
                   {matchedSuppliers.map((sup) => (
                     <div
                       key={sup.id}
-                      className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
+                      className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0A0A0A] truncate">
+                        <p className="text-[14px] font-extrabold text-[#0A0A0A] truncate">
                           {sup.business_name}
                         </p>
-                        <p className="text-[11px] text-[#71717A] truncate">
+                        <p className="text-xs text-[#3F3F46] truncate">
                           {sup.full_name} • {sup.area || sup.city || 'Lahore'}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <a
-                          href={`tel:${sup.phone || '+923008421904'}`}
-                          className={`p-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            notifyFeedback('tap');
-                            setSelectedSupplierStore(sup);
-                            setMarketplaceOpen(true);
-                          }}
-                          className={`px-2.5 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold ${APPLE_BTN}`}
-                        >
-                          Storefront
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          notifyFeedback('tap');
+                          setActiveSupplierStorePage(sup);
+                        }}
+                        className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
+                      >
+                        Open Store
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -3048,20 +3792,20 @@ export default function KiramanApp() {
 
             {(searchScope === 'all' || searchScope === 'contractors') &&
               matchedContractors.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#71717A]">
-                    Contractors
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#52525B]">
+                    Contractor Portfolios
                   </h3>
                   {matchedContractors.map((c) => (
                     <div
                       key={c.id}
-                      className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
+                      className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0A0A0A] truncate">
+                        <p className="text-[14px] font-extrabold text-[#0A0A0A] truncate">
                           {c.business_name}
                         </p>
-                        <p className="text-[11px] text-[#71717A] truncate">
+                        <p className="text-xs text-[#3F3F46] truncate">
                           {c.full_name} • {c.pec_category || 'PEC'} • ★ {c.rating || 4.8}
                         </p>
                       </div>
@@ -3069,12 +3813,11 @@ export default function KiramanApp() {
                         type="button"
                         onClick={() => {
                           notifyFeedback('tap');
-                          setSelectedContractorProfile(c);
-                          setHireContractorOpen(true);
+                          setActiveContractorPage(c);
                         }}
-                        className={`px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                        className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
                       >
-                        Profile
+                        Portfolio
                       </button>
                     </div>
                   ))}
@@ -3083,20 +3826,20 @@ export default function KiramanApp() {
 
             {(searchScope === 'all' || searchScope === 'transactions') &&
               matchedTransactions.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#71717A]">
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#52525B]">
                     Transactions & Receipts
                   </h3>
                   {matchedTransactions.map((ord) => (
                     <div
                       key={ord.id}
-                      className={`p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
+                      className={`p-4 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0A0A0A] truncate">
+                        <p className="text-[14px] font-extrabold text-[#0A0A0A] truncate">
                           {ord.order_code} • {ord.material_name_en}
                         </p>
-                        <p className="text-[11px] text-[#16A34A] font-bold tabular-nums">
+                        <p className="text-xs text-[#16A34A] font-extrabold tabular-nums">
                           {formatPKR(ord.settled_amount ?? ord.total_cost)} • {ord.status}
                         </p>
                       </div>
@@ -3106,7 +3849,7 @@ export default function KiramanApp() {
                           notifyFeedback('tap');
                           setReceiptOrder(ord);
                         }}
-                        className={`px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold shrink-0 ${APPLE_BTN}`}
+                        className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
                       >
                         Receipt
                       </button>
@@ -3119,7 +3862,7 @@ export default function KiramanApp() {
       </main>
 
       {/* ================================================================= */}
-      {/* FIXED 4-TAB LIQUID GLASS FOOTER (Home • Project • History • Search)*/}
+      {/* FIXED 4-TAB NAVIGATION FOOTER                                     */}
       {/* ================================================================= */}
       <nav
         className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]`}
@@ -3140,14 +3883,14 @@ export default function KiramanApp() {
                   notifyFeedback('tap');
                   setActiveTab(id);
                 }}
-                className={`py-1.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ${
+                className={`py-2 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ${
                   isSelected
                     ? 'bg-[#0A0A0A] text-white font-extrabold shadow-sm'
-                    : 'bg-transparent text-[#71717A] hover:text-[#0A0A0A] font-semibold'
+                    : 'bg-transparent text-[#52525B] hover:text-[#0A0A0A] font-bold'
                 } ${APPLE_BTN}`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[10px] leading-none">{label}</span>
+                <span className="text-[11px] leading-none">{label}</span>
               </button>
             );
           })}
@@ -3159,24 +3902,21 @@ export default function KiramanApp() {
       {/* ================================================================= */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex">
-          {/* Dimmed Frosted Backdrop */}
           <div
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-black/30 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/35 backdrop-blur-xs"
           />
 
-          {/* Liquid Glass Drawer Panel */}
-          <aside className="relative z-10 w-[84%] max-w-[330px] h-dvh bg-white/90 backdrop-blur-2xl border-r border-white shadow-2xl flex flex-col justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-krm-drawer">
+          <aside className="relative z-10 w-[85%] max-w-[335px] h-dvh bg-white border-r border-[#D4D4D8] shadow-2xl flex flex-col justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-krm-drawer">
             <div className="space-y-4 overflow-y-auto">
-              {/* Drawer Brand Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#0A0A0A] flex items-center justify-center text-white font-black text-base">
+                  <div className="w-10 h-10 rounded-xl krm-icon-tile flex items-center justify-center text-white font-black text-base">
                     K
                   </div>
                   <div>
-                    <p className="text-sm font-black text-[#0A0A0A]">Kiraman OS</p>
-                    <p className="text-[10px] text-[#71717A]">Control Center</p>
+                    <p className="text-base font-black text-[#0A0A0A]">Kiraman OS</p>
+                    <p className="text-xs text-[#52525B]">Control Center</p>
                   </div>
                 </div>
                 <button
@@ -3188,43 +3928,45 @@ export default function KiramanApp() {
                 </button>
               </div>
 
-              {/* Active Stakeholder Identity Plate */}
-              <div className="p-3.5 rounded-2xl bg-[#0A0A0A] text-white space-y-1">
+              <div className="p-4 rounded-2xl bg-[#0A0A0A] text-white space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                     Signed In As
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-white/15 text-white">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-white/15 text-[#22C55E]">
                     {userRole}
                   </span>
                 </div>
-                <p className="text-sm font-extrabold">{currentUser.full_name}</p>
+                <p className="text-base font-black">{currentUser.full_name}</p>
                 <p className="text-xs text-zinc-300">{currentUser.business_name}</p>
-                <p className="text-[11px] text-zinc-400">{currentUser.phone || '+92 300 8421904'}</p>
+                <p className="text-xs text-zinc-400">{currentUser.phone || '+92 300 8421904'}</p>
               </div>
 
               {sidebarSection === 'menu' && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {[
                     {
                       id: 'account' as const,
                       title: 'Account Settings',
                       sub: 'Profile, firm details & contact',
                       Icon: UserCog,
+                      color: 'text-[#3B82F6]',
                     },
                     {
                       id: 'payments' as const,
-                      title: 'Payment & Escrow Options',
-                      sub: 'Raast ID, IBAN & payout rails',
+                      title: 'Payment & Escrow Rails',
+                      sub: 'Raast ID, IBAN & withdrawal account',
                       Icon: CreditCard,
+                      color: 'text-[#22C55E]',
                     },
                     {
                       id: 'settings' as const,
-                      title: 'App Settings',
+                      title: 'App Preferences',
                       sub: 'Language (EN/اردو) & audio feedback',
                       Icon: Settings,
+                      color: 'text-[#F59E0B]',
                     },
-                  ].map(({ id, title, sub, Icon }) => (
+                  ].map(({ id, title, sub, Icon, color }) => (
                     <button
                       key={id}
                       type="button"
@@ -3232,18 +3974,18 @@ export default function KiramanApp() {
                         notifyFeedback('tap');
                         setSidebarSection(id);
                       }}
-                      className={`w-full text-left p-3 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5 ${APPLE_BTN}`}
+                      className={`w-full text-left p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5 ${APPLE_BTN}`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl ${SMOKED_WELL} flex items-center justify-center shrink-0`}>
-                          <Icon className="w-4 h-4 text-[#0A0A0A]" />
+                        <div className="w-10 h-10 rounded-xl krm-icon-tile flex items-center justify-center shrink-0">
+                          <Icon className={`w-4 h-4 ${color}`} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#0A0A0A]">{title}</p>
-                          <p className="text-[11px] text-[#71717A] truncate">{sub}</p>
+                          <p className="text-[13px] font-extrabold text-[#0A0A0A]">{title}</p>
+                          <p className="text-xs text-[#52525B] truncate">{sub}</p>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#71717A] shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-[#52525B] shrink-0" />
                     </button>
                   ))}
 
@@ -3254,70 +3996,65 @@ export default function KiramanApp() {
                       setSidebarOpen(false);
                       setActiveTab('history');
                     }}
-                    className={`w-full text-left p-3 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5 ${APPLE_BTN}`}
+                    className={`w-full text-left p-3.5 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-2.5 ${APPLE_BTN}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-9 h-9 rounded-xl ${SMOKED_WELL} flex items-center justify-center shrink-0`}>
-                        <ShieldAlert className="w-4 h-4 text-[#0A0A0A]" />
+                      <div className="w-10 h-10 rounded-xl krm-icon-tile flex items-center justify-center shrink-0">
+                        <ShieldAlert className="w-4 h-4 text-[#EF4444]" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#0A0A0A]">
-                          Security & Compliance Log
+                        <p className="text-[13px] font-extrabold text-[#0A0A0A]">
+                          Security & Audit Log
                         </p>
-                        <p className="text-[11px] text-[#71717A] truncate">
-                          3-Gate audit & red-flag history
+                        <p className="text-xs text-[#52525B] truncate">
+                          3-Gate blocks & red-flag history
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#71717A] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#52525B] shrink-0" />
                   </button>
                 </div>
               )}
 
               {sidebarSection === 'account' && (
-                <div className={`p-3.5 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
+                <div className={`p-4 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-extrabold text-[#0A0A0A]">Account Details</p>
+                    <p className="text-sm font-black text-[#0A0A0A]">Account Details</p>
                     <button
                       type="button"
                       onClick={() => setSidebarSection('menu')}
-                      className="text-[11px] font-bold text-[#52525B]"
+                      className="text-xs font-extrabold text-[#3F3F46] underline"
                     >
                       Back
                     </button>
                   </div>
-                  <div className="space-y-1.5 text-xs">
-                    <p className="text-[#71717A]">
+                  <div className="space-y-1.5 text-[13px]">
+                    <p className="text-[#52525B]">
                       Name: <strong className="text-[#0A0A0A]">{currentUser.full_name}</strong>
                     </p>
-                    <p className="text-[#71717A]">
+                    <p className="text-[#52525B]">
                       Organization: <strong className="text-[#0A0A0A]">{currentUser.business_name}</strong>
                     </p>
-                    <p className="text-[#71717A]">
-                      City / Area: <strong className="text-[#0A0A0A]">{currentUser.area || currentUser.city || 'Lahore'}</strong>
+                    <p className="text-[#52525B]">
+                      Location: <strong className="text-[#0A0A0A]">{currentUser.area || currentUser.city || 'Lahore'}</strong>
                     </p>
-                    {currentUser.pec_category && (
-                      <p className="text-[#71717A]">
-                        License: <strong className="text-[#0A0A0A]">{currentUser.pec_category}</strong>
-                      </p>
-                    )}
                   </div>
                 </div>
               )}
 
               {sidebarSection === 'payments' && (
-                <div className={`p-3.5 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
+                <div className={`p-4 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-extrabold text-[#0A0A0A]">Escrow Settlement Rail</p>
+                    <p className="text-sm font-black text-[#0A0A0A]">Escrow & Withdrawal Rail</p>
                     <button
                       type="button"
                       onClick={() => setSidebarSection('menu')}
-                      className="text-[11px] font-bold text-[#52525B]"
+                      className="text-xs font-extrabold text-[#3F3F46] underline"
                     >
                       Back
                     </button>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {[
                       'Raast ID • PK36HABB000011223344',
                       'UBL Digital Escrow • 0192-8842190',
@@ -3330,14 +4067,14 @@ export default function KiramanApp() {
                           notifyFeedback('tap');
                           setPayoutChannel(rail);
                         }}
-                        className={`w-full text-left p-2.5 rounded-xl text-[11px] font-bold flex items-center justify-between border ${
+                        className={`w-full text-left p-3 rounded-xl text-xs font-extrabold flex items-center justify-between border ${
                           payoutChannel === rail
                             ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
                             : `${SMOKED_WELL} text-[#0A0A0A]`
                         } ${APPLE_BTN}`}
                       >
                         <span className="truncate">{rail}</span>
-                        {payoutChannel === rail && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        {payoutChannel === rail && <Check className="w-4 h-4 text-[#22C55E] shrink-0" />}
                       </button>
                     ))}
                   </div>
@@ -3345,13 +4082,13 @@ export default function KiramanApp() {
               )}
 
               {sidebarSection === 'settings' && (
-                <div className={`p-3.5 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
+                <div className={`p-4 rounded-2xl ${PAPER_CARD} space-y-2.5`}>
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-extrabold text-[#0A0A0A]">App Preferences</p>
+                    <p className="text-sm font-black text-[#0A0A0A]">App Preferences</p>
                     <button
                       type="button"
                       onClick={() => setSidebarSection('menu')}
-                      className="text-[11px] font-bold text-[#52525B]"
+                      className="text-xs font-extrabold text-[#3F3F46] underline"
                     >
                       Back
                     </button>
@@ -3362,7 +4099,7 @@ export default function KiramanApp() {
                       notifyFeedback('tap');
                       toggleLang();
                     }}
-                    className={`w-full p-2.5 rounded-xl ${SMOKED_WELL} flex items-center justify-between text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
+                    className={`w-full p-3 rounded-xl ${SMOKED_WELL} flex items-center justify-between text-xs font-extrabold text-[#0A0A0A] ${APPLE_BTN}`}
                   >
                     <span>Language</span>
                     <span>{lang === 'en' ? 'English' : 'اردو'}</span>
@@ -3370,7 +4107,7 @@ export default function KiramanApp() {
                   <button
                     type="button"
                     onClick={() => setSoundEnabled((prev) => !prev)}
-                    className={`w-full p-2.5 rounded-xl ${SMOKED_WELL} flex items-center justify-between text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
+                    className={`w-full p-3 rounded-xl ${SMOKED_WELL} flex items-center justify-between text-xs font-extrabold text-[#0A0A0A] ${APPLE_BTN}`}
                   >
                     <span>Tactile Audio Alerts</span>
                     <span>{soundEnabled ? 'Enabled' : 'Muted'}</span>
@@ -3379,7 +4116,6 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Bottom Sign Out / Switch Role Action */}
             <button
               type="button"
               onClick={() => {
@@ -3387,7 +4123,7 @@ export default function KiramanApp() {
                 setSidebarOpen(false);
                 logoutProfile();
               }}
-              className={`w-full py-3 rounded-2xl bg-[#DC2626]/10 border border-[#DC2626]/25 text-[#DC2626] text-xs font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+              className={`w-full py-3.5 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#DC2626] text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out / Switch Account</span>
@@ -3397,25 +4133,137 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 1: MARKETPLACE & FULL SUPPLIER STOREFRONT DETAIL VIEW       */}
+      {/* MODAL A: VAULT ADD BUDGET & WITHDRAW FUNDS SHEET                  */}
+      {/* ================================================================= */}
+      {vaultModalMode && activeProj && (
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+          <form
+            onSubmit={handleVaultTreasuryAction}
+            className={`w-full max-w-md rounded-3xl ${GLASS_MODAL} p-5 space-y-4 animate-krm-sheet`}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase text-[#16A34A]">
+                  Escrow Vault Treasury
+                </span>
+                <h3 className="text-lg font-black text-[#0A0A0A]">
+                  {vaultModalMode === 'TOP_UP'
+                    ? 'Add Budget to Escrow Vault'
+                    : 'Withdraw Unlocked Funds'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVaultModalMode(null)}
+                className={`p-2 rounded-full ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl ${SMOKED_WELL} space-y-1 text-xs`}>
+              <div className="flex justify-between">
+                <span className="text-[#3F3F46]">Current Vault Balance:</span>
+                <strong className="text-[#0A0A0A] tabular-nums">
+                  {formatPKR(escrowBal)}
+                </strong>
+              </div>
+              {vaultModalMode === 'WITHDRAW' && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-[#3F3F46]">
+                      Guaranteed for Active Orders:
+                    </span>
+                    <strong className="text-[#DC2626] tabular-nums">
+                      -{formatPKR(ringFencedOrderTotal)}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-[#D4D4D8]">
+                    <span className="font-extrabold text-[#0A0A0A]">
+                      Max Withdrawable Cash:
+                    </span>
+                    <strong className="text-[#16A34A] tabular-nums">
+                      {formatPKR(withdrawableBalance)}
+                    </strong>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Preset Amount Chips */}
+            <div className="grid grid-cols-3 gap-2">
+              {[250000, 500000, 1000000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    notifyFeedback('tap');
+                    setVaultAmountInput(String(preset));
+                  }}
+                  className={`py-2.5 rounded-xl text-xs font-extrabold border ${
+                    Number(vaultAmountInput) === preset
+                      ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                      : `${PAPER_CARD} text-[#0A0A0A]`
+                  } ${APPLE_BTN}`}
+                >
+                  {formatPKR(preset)}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
+                Amount (PKR)
+              </label>
+              <input
+                type="number"
+                required
+                min="1000"
+                max={vaultModalMode === 'WITHDRAW' ? withdrawableBalance : undefined}
+                value={vaultAmountInput}
+                onChange={(e) => setVaultAmountInput(e.target.value)}
+                className={`w-full px-3.5 py-3 rounded-2xl ${PAPER_CARD} text-base font-black text-[#0A0A0A] tabular-nums`}
+              />
+              <p className="text-xs text-[#52525B] mt-1.5">
+                Rail: <strong className="text-[#0A0A0A]">{payoutChannel}</strong>
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={
+                busy ||
+                (vaultModalMode === 'WITHDRAW' && withdrawableBalance <= 0)
+              }
+              className={`w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold disabled:opacity-40 ${APPLE_BTN}`}
+            >
+              {busy
+                ? 'Processing...'
+                : vaultModalMode === 'TOP_UP'
+                ? `Confirm Top-Up (+${formatPKR(Number(vaultAmountInput) || 0)})`
+                : `Withdraw ${formatPKR(Number(vaultAmountInput) || 0)} to Account`}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* MODAL B: MATERIAL MARKETPLACE & BOQ CHECKOUT                      */}
       {/* ================================================================= */}
       {marketplaceOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
             className={`w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl ${GLASS_MODAL} p-4 space-y-4 animate-krm-sheet`}
           >
-            {/* Header */}
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-black text-[#0A0A0A]">
-                  {selectedSupplierStore
-                    ? selectedSupplierStore.business_name
-                    : 'Kiraman Marketplace'}
+                  {selectedListing ? 'Confirm Escrow Order' : 'Material Marketplace'}
                 </h3>
-                <p className="text-[11px] text-[#71717A]">
-                  {selectedSupplierStore
-                    ? `${selectedSupplierStore.area || selectedSupplierStore.city || 'Lahore'} • Official Depot Storefront`
-                    : 'Verified Supplier Storefronts • BOQ Rate-Locked'}
+                <p className="text-xs text-[#3F3F46]">
+                  {selectedListing
+                    ? 'Protected by Gate 1 BOQ Rate-Lock'
+                    : 'Unique Supplier Storefronts & Visual Material Listings'}
                 </p>
               </div>
               <button
@@ -3423,7 +4271,6 @@ export default function KiramanApp() {
                 onClick={() => {
                   notifyFeedback('tap');
                   setSelectedListing(null);
-                  setSelectedSupplierStore(null);
                   setMarketplaceOpen(false);
                 }}
                 className={`p-2 rounded-full ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
@@ -3432,10 +4279,9 @@ export default function KiramanApp() {
               </button>
             </div>
 
-            {/* STEP C: BOQ RATE-LOCKED REQUISITION CHECKOUT */}
             {selectedListing ? (
               <form onSubmit={handlePlaceOrder} className="space-y-3.5">
-                <div className="rounded-2xl overflow-hidden border border-black/10">
+                <div className={`rounded-2xl overflow-hidden ${PAPER_CARD}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={getMaterialVisualSvg(
@@ -3443,13 +4289,13 @@ export default function KiramanApp() {
                       selectedListing.name_en
                     )}
                     alt={selectedListing.name_en}
-                    className="w-full h-28 object-cover"
+                    className="w-full h-32 object-cover"
                   />
-                  <div className="p-3.5 bg-white">
-                    <p className="text-sm font-extrabold text-[#0A0A0A]">
+                  <div className="p-3.5">
+                    <p className="text-base font-black text-[#0A0A0A]">
                       {selectedListing.name_en}
                     </p>
-                    <p className="text-xs text-[#16A34A] font-bold mt-0.5 tabular-nums">
+                    <p className="text-xs text-[#16A34A] font-extrabold mt-0.5 tabular-nums">
                       Locked BOQ Rate: {formatPKR(selectedListing.locked_rate)} /{' '}
                       {selectedListing.unit_en}
                     </p>
@@ -3457,7 +4303,7 @@ export default function KiramanApp() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     Quantity ({selectedListing.unit_en})
                   </label>
                   <input
@@ -3466,12 +4312,12 @@ export default function KiramanApp() {
                     required
                     value={orderQty}
                     onChange={(e) => setOrderQty(e.target.value)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-sm font-bold text-[#0A0A0A]`}
+                    className={`w-full px-3.5 py-3 rounded-xl ${PAPER_CARD} text-sm font-black text-[#0A0A0A]`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#52525B] mb-1">
+                  <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                     Unit Rate (PKR) — Gate 1 blocks rates above{' '}
                     {formatPKR(selectedListing.locked_rate)}
                   </label>
@@ -3481,7 +4327,7 @@ export default function KiramanApp() {
                     required
                     value={proposedRate}
                     onChange={(e) => setProposedRate(e.target.value)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-sm font-bold text-[#0A0A0A]`}
+                    className={`w-full px-3.5 py-3 rounded-xl ${PAPER_CARD} text-sm font-black text-[#0A0A0A]`}
                   />
                 </div>
 
@@ -3489,227 +4335,67 @@ export default function KiramanApp() {
                   <button
                     type="button"
                     onClick={() => setSelectedListing(null)}
-                    className={`flex-1 py-2.5 rounded-xl ${SMOKED_WELL} text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
+                    className={`flex-1 py-3 rounded-2xl ${SMOKED_WELL} text-xs font-extrabold text-[#0A0A0A] ${APPLE_BTN}`}
                   >
                     Back
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className={`flex-1 py-2.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                    className={`flex-1 py-3 rounded-2xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
                   >
                     {busy ? 'Submitting...' : 'Confirm Escrow Order'}
                   </button>
                 </div>
               </form>
-            ) : selectedSupplierStore ? (
-              /* STEP B: FULL SUPPLIER STOREFRONT DETAIL VIEW (Amazon / OLX Store Page) */
-              <div className="space-y-3.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    notifyFeedback('tap');
-                    setSelectedSupplierStore(null);
-                  }}
-                  className={`px-3 py-1.5 rounded-full ${SMOKED_WELL} text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
-                >
-                  ← Back to All Storefronts
-                </button>
-
-                {/* Storefront Banner Card */}
-                <div className="p-4 rounded-2xl bg-[#0A0A0A] text-white space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="px-2 py-0.5 rounded-md text-[9px] font-extrabold bg-white/15 text-white">
-                        VERIFIED KIRAMAN DEPOT
-                      </span>
-                      <h4 className="text-base font-black mt-1.5">
-                        {selectedSupplierStore.business_name}
-                      </h4>
-                      <p className="text-xs text-zinc-300">
-                        Proprietor: {selectedSupplierStore.full_name}
-                      </p>
-                      <p className="text-[11px] text-zinc-400 flex items-center gap-1 mt-1">
-                        <MapPin className="w-3 h-3" />
-                        {selectedSupplierStore.area || 'Main Yard'},{' '}
-                        {selectedSupplierStore.city || 'Lahore'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/10 text-xs font-extrabold">
-                        <Star className="w-3.5 h-3.5 fill-white" />
-                        {selectedSupplierStore.rating || 4.9}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <a
-                      href={`tel:${selectedSupplierStore.phone || '+923008421904'}`}
-                      className={`py-2 px-3 rounded-xl bg-white text-[#0A0A0A] text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Call Depot</span>
-                    </a>
-                    <a
-                      href={cleanWhatsAppUrl(
-                        selectedSupplierStore.phone,
-                        `Assalam-o-Alaikum ${selectedSupplierStore.business_name}, viewing your storefront on Kiraman Escrow OS.`
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`py-2 px-3 rounded-xl bg-[#16A34A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* Storefront Inventory Catalog with Photos */}
-                <div className="space-y-2.5">
-                  <p className="text-xs font-extrabold text-[#0A0A0A]">
-                    Depot Inventory (
-                    {
-                      effectiveListings.filter(
-                        (l) => l.supplier_id === selectedSupplierStore.id
-                      ).length
-                    }{' '}
-                    Items)
-                  </p>
-                  {effectiveListings
-                    .filter((l) => l.supplier_id === selectedSupplierStore.id)
-                    .map((item) => (
-                      <div
-                        key={item.id}
-                        className={`rounded-2xl overflow-hidden ${PAPER_CARD}`}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={getMaterialVisualSvg(item.category, item.name_en)}
-                          alt={item.name_en}
-                          className="w-full h-28 object-cover"
-                        />
-                        <div className="p-3.5 space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="text-[10px] font-extrabold text-[#16A34A]">
-                                ● In Stock: {item.stock_qty} {item.unit_en} • Dispatch in{' '}
-                                {item.delivery_hours || 4}h
-                              </span>
-                              <h5 className="text-sm font-extrabold text-[#0A0A0A] mt-0.5">
-                                {item.name_en}
-                              </h5>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <p className="text-sm font-black text-[#0A0A0A] tabular-nums">
-                                {formatPKR(item.locked_rate)}
-                              </p>
-                              <p className="text-[10px] text-[#71717A]">
-                                per {item.unit_en}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              notifyFeedback('tap');
-                              setSelectedListing(item);
-                              setOrderQty('50');
-                              setProposedRate(String(item.locked_rate));
-                            }}
-                            className={`w-full py-2.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
-                          >
-                            Order from Storefront via Escrow
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
             ) : (
-              /* STEP A: MAIN MARKETPLACE BROWSE VIEW */
               <>
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#52525B] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search cement, steel, bricks, or depot..."
                     value={marketQuery}
                     onChange={(e) => setMarketQuery(e.target.value)}
-                    className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A] placeholder-[#71717A] focus:outline-none`}
+                    className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A] placeholder-[#71717A] focus:outline-none`}
                   />
                 </div>
 
-                {/* Supplier Storefronts Strip */}
+                {/* Supplier Storefronts Strip with Distinct Depot Banners */}
                 <div className="space-y-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
-                    Tap a Storefront to View Full Inventory ({suppliersList.length})
+                  <span className="text-xs font-black uppercase tracking-wider text-[#52525B]">
+                    Supplier Storefronts (Tap to Open Full Store)
                   </span>
-                  <div className="flex gap-2.5 overflow-x-auto pb-1">
-                    {suppliersList.map((sup) => {
-                      const count = effectiveListings.filter(
-                        (l) => l.supplier_id === sup.id
-                      ).length;
-                      return (
-                        <div
-                          key={sup.id}
-                          className={`min-w-[235px] p-3.5 rounded-2xl ${PAPER_CARD} flex flex-col justify-between gap-2.5`}
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-1">
-                              <span className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                                VERIFIED DEPOT
-                              </span>
-                              <span className="text-[11px] font-extrabold text-[#0A0A0A] flex items-center gap-0.5">
-                                <Star className="w-3 h-3 fill-[#0A0A0A]" />
-                                {sup.rating || 4.9}
-                              </span>
-                            </div>
-                            <p className="text-xs font-extrabold text-[#0A0A0A] mt-1.5 truncate">
-                              {sup.business_name}
-                            </p>
-                            <p className="text-[11px] text-[#71717A] truncate">
-                              {sup.full_name} • {sup.area || sup.city || 'Lahore'}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                notifyFeedback('tap');
-                                setSelectedSupplierStore(sup);
-                              }}
-                              className={`flex-1 py-1.5 px-2.5 rounded-lg bg-[#0A0A0A] text-white text-[10px] font-extrabold ${APPLE_BTN}`}
-                            >
-                              Open Storefront ({count})
-                            </button>
-                            <a
-                              href={`tel:${sup.phone || '+923008421904'}`}
-                              className={`p-1.5 rounded-lg ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                            </a>
-                            <a
-                              href={cleanWhatsAppUrl(
-                                sup.phone,
-                                `Assalam-o-Alaikum ${sup.business_name}, inquiring via Kiraman.`
-                              )}
-                              target="_blank"
-                              rel="noreferrer"
-                              className={`p-1.5 rounded-lg bg-[#16A34A]/15 text-[#16A34A] ${APPLE_BTN}`}
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                            </a>
-                          </div>
+                  <div className="flex gap-3 overflow-x-auto pb-1">
+                    {suppliersList.map((sup) => (
+                      <button
+                        key={sup.id}
+                        type="button"
+                        onClick={() => {
+                          notifyFeedback('tap');
+                          setMarketplaceOpen(false);
+                          setActiveSupplierStorePage(sup);
+                        }}
+                        className={`min-w-[250px] text-left rounded-2xl overflow-hidden ${PAPER_CARD} hover:border-[#0A0A0A] shrink-0 ${APPLE_BTN}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getDepotBannerSvg(sup)}
+                          alt={sup.business_name}
+                          className="w-full h-24 object-cover"
+                        />
+                        <div className="p-3 flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-[#0A0A0A]">
+                            Open Storefront Catalog
+                          </span>
+                          <ArrowUpRight className="w-4 h-4 text-[#0A0A0A]" />
                         </div>
-                      );
-                    })}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* Category Filter Pills */}
+                {/* Pure-Text Category Filter Pills */}
                 <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                   {marketCategories.map((cat) => {
                     const active = marketCategory === cat;
@@ -3721,10 +4407,10 @@ export default function KiramanApp() {
                           notifyFeedback('tap');
                           setMarketCategory(cat);
                         }}
-                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 ${
                           active
                             ? 'bg-[#0A0A0A] text-white'
-                            : `${PAPER_CARD} text-[#52525B]`
+                            : `${PAPER_CARD} text-[#3F3F46]`
                         } ${APPLE_BTN}`}
                       >
                         {cat === 'ALL' ? 'All Categories' : cat}
@@ -3733,8 +4419,8 @@ export default function KiramanApp() {
                   })}
                 </div>
 
-                {/* Product Listings with Material Visual Plates */}
-                <div className="grid grid-cols-1 gap-3">
+                {/* Distinct Visual Material Cards */}
+                <div className="grid grid-cols-1 gap-3.5">
                   {filteredMarketListings.map((item) => {
                     const supplierObj = suppliersList.find(
                       (s) => s.id === item.supplier_id
@@ -3742,26 +4428,21 @@ export default function KiramanApp() {
                     return (
                       <div
                         key={item.id}
-                        className={`rounded-2xl overflow-hidden ${PAPER_CARD}`}
+                        className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={getMaterialVisualSvg(item.category, item.name_en)}
                           alt={item.name_en}
-                          className="w-full h-24 object-cover"
+                          className="w-full h-32 object-cover"
                         />
-                        <div className="p-3.5 space-y-2.5">
+                        <div className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                                  {item.category}
-                                </span>
-                                <span className="text-[10px] text-[#16A34A] font-bold">
-                                  In Stock ({item.stock_qty} {item.unit_en})
-                                </span>
-                              </div>
-                              <h4 className="text-sm font-extrabold text-[#0A0A0A] mt-1">
+                              <span className="text-xs font-extrabold text-[#16A34A]">
+                                In Stock ({item.stock_qty} {item.unit_en})
+                              </span>
+                              <h4 className="text-base font-black text-[#0A0A0A] mt-0.5">
                                 {item.name_en}
                               </h4>
                               <button
@@ -3769,29 +4450,30 @@ export default function KiramanApp() {
                                 onClick={() => {
                                   if (supplierObj) {
                                     notifyFeedback('tap');
-                                    setSelectedSupplierStore(supplierObj);
+                                    setMarketplaceOpen(false);
+                                    setActiveSupplierStorePage(supplierObj);
                                   }
                                 }}
-                                className="text-[11px] text-[#52525B] underline mt-0.5 text-left"
+                                className="text-xs font-bold text-[#3F3F46] underline mt-0.5 text-left"
                               >
-                                {item.supplier_name} • View Storefront
+                                {item.supplier_name} → Open Storefront
                               </button>
                             </div>
 
                             <div className="text-right shrink-0">
-                              <p className="text-base font-black text-[#0A0A0A] tabular-nums">
+                              <p className="text-lg font-black text-[#0A0A0A] tabular-nums">
                                 {formatPKR(item.locked_rate)}
                               </p>
-                              <p className="text-[10px] text-[#71717A]">
+                              <p className="text-xs text-[#52525B]">
                                 per {item.unit_en}
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-1.5 border-t border-black/[0.06]">
+                          <div className="flex items-center gap-2 pt-1">
                             <a
                               href={`tel:${supplierObj?.phone || '+923008421904'}`}
-                              className={`px-3 py-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                              className={`px-3 py-2.5 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
                             >
                               <Phone className="w-3.5 h-3.5" />
                               <span>Call</span>
@@ -3799,11 +4481,11 @@ export default function KiramanApp() {
                             <a
                               href={cleanWhatsAppUrl(
                                 supplierObj?.phone,
-                                `Hi ${item.supplier_name}, I want to order ${item.name_en} (${formatPKR(item.locked_rate)}/${item.unit_en}) via Kiraman.`
+                                `Hi ${item.supplier_name}, ordering ${item.name_en} via Kiraman.`
                               )}
                               target="_blank"
                               rel="noreferrer"
-                              className={`px-3 py-2 rounded-xl bg-[#16A34A]/15 text-[#16A34A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                              className={`px-3 py-2.5 rounded-xl bg-[#16A34A]/15 text-[#16A34A] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>Chat</span>
@@ -3816,9 +4498,9 @@ export default function KiramanApp() {
                                 setOrderQty('50');
                                 setProposedRate(String(item.locked_rate));
                               }}
-                              className={`flex-1 py-2 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                              className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
                             >
-                              Buy via Escrow
+                              Order via Escrow
                             </button>
                           </div>
                         </div>
@@ -3833,31 +4515,26 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 2: FIVERR-STYLE HIRE CONTRACTOR & FULL PORTFOLIO VIEW       */}
+      {/* MODAL C: CONTRACTOR DIRECTORY (Opens Standalone Portfolio Page)   */}
       {/* ================================================================= */}
       {hireContractorOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
             className={`w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl ${GLASS_MODAL} p-4 space-y-4 animate-krm-sheet`}
           >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-black text-[#0A0A0A]">
-                  {selectedContractorProfile
-                    ? selectedContractorProfile.business_name
-                    : 'Hire Verified Contractors'}
+                  Verified Contractors
                 </h3>
-                <p className="text-[11px] text-[#71717A]">
-                  {selectedContractorProfile
-                    ? `${selectedContractorProfile.full_name} • ${selectedContractorProfile.pec_category || 'PEC Certified'}`
-                    : 'Ratings, Past Project Portfolios & Direct Contact'}
+                <p className="text-xs text-[#3F3F46]">
+                  Tap any builder to open their full project portfolio page
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   notifyFeedback('tap');
-                  setSelectedContractorProfile(null);
                   setHireContractorOpen(false);
                 }}
                 className={`p-2 rounded-full ${SMOKED_WELL} text-[#0A0A0A] ${APPLE_BTN}`}
@@ -3866,285 +4543,112 @@ export default function KiramanApp() {
               </button>
             </div>
 
-            {selectedContractorProfile ? (
-              /* FULL CONTRACTOR PROFILE & PAST PROJECTS PORTFOLIO */
-              <div className="space-y-3.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    notifyFeedback('tap');
-                    setSelectedContractorProfile(null);
-                  }}
-                  className={`px-3 py-1.5 rounded-full ${SMOKED_WELL} text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
-                >
-                  ← Back to All Contractors
-                </button>
-
-                {/* Contractor Header Card */}
-                <div className="p-4 rounded-2xl bg-[#0A0A0A] text-white space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center font-black text-base shrink-0">
-                      {selectedContractorProfile.full_name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <h4 className="text-base font-black truncate">
-                          {selectedContractorProfile.business_name}
-                        </h4>
-                      </div>
-                      <p className="text-xs text-zinc-300">
-                        {selectedContractorProfile.full_name} •{' '}
-                        {selectedContractorProfile.area || 'Lahore'}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1 text-[11px]">
-                        <span className="font-extrabold flex items-center gap-1">
-                          <Star className="w-3.5 h-3.5 fill-white" />
-                          {selectedContractorProfile.rating || 4.9}
-                        </span>
-                        <span className="text-zinc-400">•</span>
-                        <span>
-                          {selectedContractorProfile.experience_years || 9}+ Yrs Exp
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold">
-                          {selectedContractorProfile.pec_category || 'PEC C-4'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-zinc-300 leading-relaxed">
-                    {selectedContractorProfile.specialty_en ||
-                      'Turnkey Residential & Commercial Grey Structure with 100% BOQ Rate-Lock and GPS Proof-of-Delivery compliance.'}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <a
-                      href={`tel:${selectedContractorProfile.phone || '+923214490122'}`}
-                      className={`py-2 px-3 rounded-xl bg-white text-[#0A0A0A] text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Call Engineer</span>
-                    </a>
-                    <a
-                      href={cleanWhatsAppUrl(
-                        selectedContractorProfile.phone,
-                        `Assalam-o-Alaikum ${selectedContractorProfile.full_name}, I reviewed your portfolio on Kiraman and want to discuss my site.`
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`py-2 px-3 rounded-xl bg-[#16A34A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* Past Projects Portfolio with Architectural Site Visuals */}
-                <div className="space-y-2.5">
-                  <p className="text-xs font-extrabold text-[#0A0A0A]">
-                    Past Completed Projects & Site Audits
-                  </p>
-                  {[
-                    {
-                      title: '1 Kanal Contemporary Villa — DHA Phase 6',
-                      badge: 'PKR 14.5M Escrow • Completed in 7 Months',
-                      note: 'Zero BOQ variance • 28 GPS-verified material deliveries',
-                    },
-                    {
-                      title: '10 Marla Corner Residence — Bahria Town',
-                      badge: 'PKR 9.2M Escrow • Completed in 5.5 Months',
-                      note: 'RCC frame & MEP finishing • 4.9★ Owner rating',
-                    },
-                  ].map((projItem) => (
-                    <div
-                      key={projItem.title}
-                      className={`rounded-2xl overflow-hidden ${PAPER_CARD}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={getPortfolioSiteSvg(projItem.title, projItem.badge)}
-                        alt={projItem.title}
-                        className="w-full h-28 object-cover"
-                      />
-                      <div className="p-3">
-                        <p className="text-xs font-extrabold text-[#0A0A0A]">
-                          {projItem.title}
-                        </p>
-                        <p className="text-[11px] text-[#52525B] mt-0.5">
-                          {projItem.note}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => handleHireContractor(selectedContractorProfile)}
-                  className={`w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
-                >
-                  {activeProj?.assigned_contractor_id ===
-                  selectedContractorProfile.id
-                    ? 'Currently Assigned to Active Site ✓'
-                    : `Assign ${selectedContractorProfile.business_name} to Active Site`}
-                </button>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#52525B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search specialty, city, or PEC..."
+                  value={contractorQuery}
+                  onChange={(e) => setContractorQuery(e.target.value)}
+                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl ${PAPER_CARD} text-[13px] text-[#0A0A0A] placeholder-[#71717A] focus:outline-none`}
+                />
               </div>
-            ) : (
-              /* CONTRACTOR DIRECTORY LIST */
-              <>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search specialty, city, or PEC..."
-                      value={contractorQuery}
-                      onChange={(e) => setContractorQuery(e.target.value)}
-                      className={`w-full pl-9 pr-3 py-2 rounded-xl ${PAPER_CARD} text-xs text-[#0A0A0A] placeholder-[#71717A] focus:outline-none`}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      notifyFeedback('tap');
-                      setContractorFilter((prev) =>
-                        prev === 'ALL' ? 'TOP' : prev === 'TOP' ? 'PEC' : 'ALL'
-                      );
-                    }}
-                    className={`px-3 py-2 rounded-xl ${PAPER_CARD} text-xs font-bold text-[#0A0A0A] flex items-center gap-1 shrink-0 ${APPLE_BTN}`}
+              <button
+                type="button"
+                onClick={() => {
+                  notifyFeedback('tap');
+                  setContractorFilter((prev) =>
+                    prev === 'ALL' ? 'TOP' : prev === 'TOP' ? 'PEC' : 'ALL'
+                  );
+                }}
+                className={`px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-xs font-extrabold text-[#0A0A0A] shrink-0 ${APPLE_BTN}`}
+              >
+                Filter: {contractorFilter}
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {filteredContractors.map((c) => {
+                const isAssigned = activeProj?.assigned_contractor_id === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    className={`rounded-3xl overflow-hidden ${PAPER_CARD}`}
                   >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>{contractorFilter}</span>
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {filteredContractors.map((c) => {
-                    const isAssigned = activeProj?.assigned_contractor_id === c.id;
-                    const assignedProjects = effectiveProjects.filter(
-                      (p) => p.assigned_contractor_id === c.id
-                    );
-                    const completedDeliveries = effectiveOrders.filter(
-                      (o) => o.contractor_id === c.id && o.status === 'PAID'
-                    ).length;
-
-                    return (
-                      <div
-                        key={c.id}
-                        className={`p-4 rounded-2xl ${PAPER_CARD} space-y-3`}
-                      >
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-11 h-11 rounded-full bg-[#0A0A0A] flex items-center justify-center text-white font-black text-sm shrink-0">
-                              {c.full_name.slice(0, 2).toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-sm font-extrabold text-[#0A0A0A] truncate">
-                                {c.business_name}
-                              </p>
-                              <p className="text-xs text-[#52525B] truncate">
-                                {c.full_name} • {c.area || c.city || 'Lahore'}
-                              </p>
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0A0A0A]">
-                                  <Star className="w-3.5 h-3.5 fill-[#0A0A0A]" />
-                                  {c.rating || 4.9}
-                                </span>
-                                <span className="text-[11px] text-[#71717A]">
-                                  ({14 + completedDeliveries} reviews)
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                                  {c.pec_category || 'PEC C-4'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+                    {/* Unique Architectural Cover Banner per Contractor */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getContractorCoverSvg(c)}
+                      alt={c.business_name}
+                      className="w-full h-28 object-cover"
+                    />
+                    <div className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 className="text-base font-black text-[#0A0A0A]">
+                            {c.business_name}
+                          </h4>
+                          <p className="text-xs text-[#3F3F46] font-semibold">
+                            {c.full_name} • {c.area || c.city || 'Lahore'}
+                          </p>
                         </div>
-
-                        <p className="text-xs font-semibold text-[#0A0A0A] leading-snug">
-                          {c.specialty_en ||
-                            'Turnkey Residential & Commercial Grey Structure with BOQ Escrow Compliance'}
-                        </p>
-
-                        <div className={`p-2.5 rounded-xl ${SMOKED_WELL} space-y-1.5`}>
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="text-[#52525B] flex items-center gap-1">
-                              <Award className="w-3.5 h-3.5 text-[#16A34A]" />
-                              {c.experience_years || 8}+ Years Experience
-                            </span>
-                            <span className="text-[#0A0A0A] font-bold flex items-center gap-1">
-                              <Briefcase className="w-3.5 h-3.5 text-[#0A0A0A]" />
-                              {Math.max(1, assignedProjects.length)} Active / 12+ Past Sites
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              notifyFeedback('tap');
-                              setSelectedContractorProfile(c);
-                            }}
-                            className="text-[11px] font-extrabold text-[#0A0A0A] underline"
-                          >
-                            View Past Projects & Site Photos →
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <a
-                            href={`tel:${c.phone || '+923214490122'}`}
-                            className={`px-3 py-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>Call</span>
-                          </a>
-                          <a
-                            href={cleanWhatsAppUrl(
-                              c.phone,
-                              `Assalam-o-Alaikum ${c.full_name} (${c.business_name}), I found your profile on Kiraman and want to discuss a construction project.`
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`px-3 py-2 rounded-xl bg-[#16A34A]/15 text-[#16A34A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>WhatsApp</span>
-                          </a>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleHireContractor(c)}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-extrabold ${
-                              isAssigned
-                                ? 'bg-[#16A34A] text-white'
-                                : 'bg-[#0A0A0A] text-white'
-                            } ${APPLE_BTN}`}
-                          >
-                            {isAssigned ? 'Hired on Site ✓' : 'Hire Contractor'}
-                          </button>
-                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-[#0A0A0A] text-white text-xs font-black flex items-center gap-1 shrink-0">
+                          <Star className="w-3.5 h-3.5 fill-white" />
+                          {c.rating || 4.9}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+
+                      <p className="text-[13px] text-[#27272A]">
+                        {c.specialty_en ||
+                          'Turnkey Residential & Commercial Grey Structure'}
+                      </p>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            notifyFeedback('tap');
+                            setHireContractorOpen(false);
+                            setActiveContractorPage(c);
+                          }}
+                          className={`flex-1 py-2.5 px-3 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold ${APPLE_BTN}`}
+                        >
+                          Open Portfolio Page
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleHireContractor(c)}
+                          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold ${
+                            isAssigned
+                              ? 'bg-[#16A34A] text-white'
+                              : 'bg-[#0A0A0A] text-white'
+                          } ${APPLE_BTN}`}
+                        >
+                          {isAssigned ? 'Hired ✓' : 'Hire Builder'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 3: OWNER PHOTO VERIFICATION & RED FLAG MODAL                */}
+      {/* MODAL D: OWNER PHOTO VERIFICATION & RED FLAG MODAL                */}
       {/* ================================================================= */}
       {inspectOrder && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
             className={`w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl ${GLASS_MODAL} p-5 space-y-4 animate-krm-sheet`}
           >
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-[#71717A]">
+                <span className="text-xs font-extrabold uppercase text-[#52525B]">
                   Proof of Delivery Inspection
                 </span>
                 <h3 className="text-base font-black text-[#0A0A0A]">
@@ -4179,10 +4683,10 @@ export default function KiramanApp() {
               ) : (
                 <div className="p-6 text-center space-y-1.5">
                   <PackageCheck className="w-8 h-8 text-[#16A34A] mx-auto" />
-                  <p className="text-xs font-extrabold text-[#0A0A0A]">
+                  <p className="text-sm font-black text-[#0A0A0A]">
                     Telemetry Proof Recorded
                   </p>
-                  <p className="text-[11px] text-[#52525B]">
+                  <p className="text-xs text-[#3F3F46]">
                     dHash: {inspectOrder.photo_dhash || 'Verified'} • GPS Distance:{' '}
                     {inspectOrder.pod_distance_m ?? 14}m
                   </p>
@@ -4190,22 +4694,22 @@ export default function KiramanApp() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-[11px]">
-              <div className={`p-2.5 rounded-xl ${SMOKED_WELL}`}>
-                <span className="text-[#71717A] block">GPS Offset</span>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className={`p-3 rounded-xl ${SMOKED_WELL}`}>
+                <span className="text-[#52525B] block">GPS Offset</span>
                 <span className="font-extrabold text-[#16A34A]">
                   {inspectOrder.pod_distance_m ?? 14}m from pin
                 </span>
               </div>
-              <div className={`p-2.5 rounded-xl ${SMOKED_WELL}`}>
-                <span className="text-[#71717A] block">Delivered Qty</span>
+              <div className={`p-3 rounded-xl ${SMOKED_WELL}`}>
+                <span className="text-[#52525B] block">Delivered Qty</span>
                 <span className="font-extrabold text-[#0A0A0A]">
                   {inspectOrder.delivered_qty ?? inspectOrder.ordered_qty}{' '}
                   {inspectOrder.unit_en}
                 </span>
               </div>
-              <div className={`p-2.5 rounded-xl ${SMOKED_WELL}`}>
-                <span className="text-[#71717A] block">Escrow Value</span>
+              <div className={`p-3 rounded-xl ${SMOKED_WELL}`}>
+                <span className="text-[#52525B] block">Escrow Value</span>
                 <span className="font-extrabold text-[#0A0A0A] tabular-nums">
                   {formatPKR(inspectOrder.total_cost)}
                 </span>
@@ -4213,8 +4717,8 @@ export default function KiramanApp() {
             </div>
 
             {showFlagForm ? (
-              <div className="p-3.5 rounded-2xl bg-white border border-[#DC2626]/40 space-y-2.5">
-                <p className="text-xs font-extrabold text-[#DC2626]">
+              <div className="p-4 rounded-2xl bg-white border-2 border-[#EF4444] space-y-3">
+                <p className="text-xs font-black text-[#DC2626]">
                   Select Red Flag Reason (Freezes Payout)
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -4231,7 +4735,7 @@ export default function KiramanApp() {
                         notifyFeedback('tap');
                         setFlagReason(reason);
                       }}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border ${
                         flagReason === reason
                           ? 'bg-[#DC2626] text-white border-[#DC2626]'
                           : `${SMOKED_WELL} text-[#0A0A0A]`
@@ -4245,7 +4749,7 @@ export default function KiramanApp() {
                   <button
                     type="button"
                     onClick={() => setShowFlagForm(false)}
-                    className={`flex-1 py-2.5 rounded-xl ${SMOKED_WELL} text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
+                    className={`flex-1 py-2.5 rounded-xl ${SMOKED_WELL} text-xs font-extrabold text-[#0A0A0A] ${APPLE_BTN}`}
                   >
                     Cancel
                   </button>
@@ -4268,7 +4772,7 @@ export default function KiramanApp() {
                       notifyFeedback('alert');
                       setShowFlagForm(true);
                     }}
-                    className={`py-3 px-4 rounded-2xl bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
+                    className={`py-3 px-4 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/40 text-[#DC2626] text-xs font-extrabold flex items-center gap-1.5 ${APPLE_BTN}`}
                   >
                     <Flag className="w-4 h-4" />
                     <span>Red Flag</span>
@@ -4278,7 +4782,7 @@ export default function KiramanApp() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleVerifyAndRelease(inspectOrder)}
-                    className={`flex-1 py-3 px-4 rounded-2xl bg-[#16A34A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
+                    className={`flex-1 py-3 px-4 rounded-2xl bg-[#16A34A] text-white text-[13px] font-extrabold flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Verify Photo & Release</span>
@@ -4291,11 +4795,11 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 4: SHAREABLE MONOCHROME + EMERALD DIGITAL RECEIPT           */}
+      {/* MODAL E: SHAREABLE DIGITAL RECEIPT                                */}
       {/* ================================================================= */}
       {receiptOrder && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-white text-[#0A0A0A] shadow-2xl border border-black/10 animate-krm-sheet">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-white text-[#0A0A0A] shadow-2xl border border-[#D4D4D8] animate-krm-sheet">
             <div className="bg-[#0A0A0A] p-5 text-white text-center relative">
               <button
                 type="button"
@@ -4311,53 +4815,53 @@ export default function KiramanApp() {
               <div className="w-12 h-12 rounded-full bg-[#16A34A] text-white flex items-center justify-center mx-auto shadow-md">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <p className="mt-2.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+              <p className="mt-2.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
                 Kiraman Escrow Digital Receipt
               </p>
               <h3 className="mt-1 text-2xl font-black tracking-tight tabular-nums">
                 {formatPKR(receiptOrder.settled_amount ?? receiptOrder.total_cost)}
               </h3>
-              <span className="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-[#16A34A]/20 text-[#22C55E] text-[11px] font-extrabold">
+              <span className="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-[#22C55E]/20 text-[#22C55E] text-xs font-extrabold">
                 {receiptOrder.status === 'PAID'
                   ? 'Transaction Settled'
                   : receiptOrder.status.replace('_', ' ')}
               </span>
             </div>
 
-            <div className="p-5 space-y-2.5 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-black/[0.06]">
-                <span className="text-[#71717A]">Order Reference</span>
+            <div className="p-5 space-y-2.5 text-[13px]">
+              <div className="flex justify-between py-1.5 border-b border-[#E4E4E7]">
+                <span className="text-[#52525B]">Order Reference</span>
                 <span className="font-extrabold text-[#0A0A0A]">
                   {receiptOrder.order_code}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-black/[0.06]">
-                <span className="text-[#71717A]">Project Site</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E4E4E7]">
+                <span className="text-[#52525B]">Project Site</span>
                 <span className="font-bold text-[#0A0A0A] text-right max-w-[180px] truncate">
                   {receiptOrder.project_name || activeProj?.name_en}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-black/[0.06]">
-                <span className="text-[#71717A]">Material & Qty</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E4E4E7]">
+                <span className="text-[#52525B]">Material & Qty</span>
                 <span className="font-bold text-[#0A0A0A] text-right">
                   {receiptOrder.ordered_qty} {receiptOrder.unit_en}{' '}
                   {receiptOrder.material_name_en}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-black/[0.06]">
-                <span className="text-[#71717A]">Paid To (Supplier)</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E4E4E7]">
+                <span className="text-[#52525B]">Paid To (Supplier)</span>
                 <span className="font-bold text-[#0A0A0A] text-right">
                   {receiptOrder.supplier_name}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-black/[0.06]">
-                <span className="text-[#71717A]">Verified By</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E4E4E7]">
+                <span className="text-[#52525B]">Verified By</span>
                 <span className="font-bold text-[#0A0A0A]">
                   {receiptOrder.contractor_name}
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#71717A]">Security Gates</span>
+                <span className="text-[#52525B]">Security Gates</span>
                 <span className="font-extrabold text-[#16A34A]">
                   BOQ • GPS ({receiptOrder.pod_distance_m ?? 12}m) • dHash ✓
                 </span>
@@ -4366,7 +4870,7 @@ export default function KiramanApp() {
               <button
                 type="button"
                 onClick={() => handleShareReceipt(receiptOrder)}
-                className={`mt-3 w-full py-3 rounded-2xl bg-[#0A0A0A] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md ${APPLE_BTN}`}
+                className={`mt-3 w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white font-extrabold text-[13px] flex items-center justify-center gap-2 shadow-md ${APPLE_BTN}`}
               >
                 <Share2 className="w-4 h-4" />
                 <span>
@@ -4381,16 +4885,16 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 5: CREATE NEW PROJECT VAULT                                 */}
+      {/* MODAL F: CREATE NEW PROJECT VAULT                                 */}
       {/* ================================================================= */}
       {newProjectOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <form
             onSubmit={handleCreateProject}
             className={`w-full max-w-md rounded-3xl ${GLASS_MODAL} p-5 space-y-3.5 animate-krm-sheet`}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-[#0A0A0A]">
+              <h3 className="text-lg font-black text-[#0A0A0A]">
                 Create Project Escrow Vault
               </h3>
               <button
@@ -4403,7 +4907,7 @@ export default function KiramanApp() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#52525B] mb-1">
+              <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                 Project Title
               </label>
               <input
@@ -4412,12 +4916,12 @@ export default function KiramanApp() {
                 placeholder="e.g. 10 Marla House — Johar Town"
                 value={projName}
                 onChange={(e) => setProjName(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-sm text-[#0A0A0A]`}
+                className={`w-full px-3.5 py-3 rounded-xl ${PAPER_CARD} text-sm text-[#0A0A0A]`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#52525B] mb-1">
+              <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                 Location / Plot Address
               </label>
               <input
@@ -4425,12 +4929,12 @@ export default function KiramanApp() {
                 placeholder="e.g. Block G3, Johar Town, Lahore"
                 value={projLocation}
                 onChange={(e) => setProjLocation(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-sm text-[#0A0A0A]`}
+                className={`w-full px-3.5 py-3 rounded-xl ${PAPER_CARD} text-sm text-[#0A0A0A]`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#52525B] mb-1">
+              <label className="block text-xs font-extrabold text-[#3F3F46] mb-1">
                 Initial Escrow Budget (PKR)
               </label>
               <input
@@ -4439,21 +4943,20 @@ export default function KiramanApp() {
                 min="50000"
                 value={projBudget}
                 onChange={(e) => setProjBudget(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded-xl ${PAPER_CARD} text-sm font-bold text-[#0A0A0A]`}
+                className={`w-full px-3.5 py-3 rounded-xl ${PAPER_CARD} text-sm font-black text-[#0A0A0A]`}
               />
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-[#71717A] flex items-center gap-1">
-                <Clock className="w-3 h-3" />
+              <span className="text-xs text-[#52525B]">
                 Pin: {projLat}, {projLng}
               </span>
               <button
                 type="button"
                 onClick={handlePinCurrentGps}
-                className={`px-3 py-1.5 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-bold flex items-center gap-1 ${APPLE_BTN}`}
+                className={`px-3 py-2 rounded-xl ${SMOKED_WELL} text-[#0A0A0A] text-xs font-extrabold flex items-center gap-1 ${APPLE_BTN}`}
               >
-                <MapPin className="w-3.5 h-3.5" />
+                <MapPin className="w-3.5 h-3.5 text-[#22C55E]" />
                 <span>Pin My iPhone GPS</span>
               </button>
             </div>
@@ -4461,7 +4964,7 @@ export default function KiramanApp() {
             <button
               type="submit"
               disabled={busy}
-              className={`w-full py-3 rounded-2xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+              className={`w-full py-3.5 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
             >
               {busy ? 'Creating Vault...' : 'Create & Fund Escrow Vault'}
             </button>
@@ -4470,15 +4973,15 @@ export default function KiramanApp() {
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 6: CONFIRM REMOVE PROJECT                                   */}
+      {/* MODAL G: CONFIRM REMOVE PROJECT                                   */}
       {/* ================================================================= */}
       {deleteProjectConfirm && activeProj && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-4">
           <div className={`w-full max-w-sm rounded-3xl ${GLASS_MODAL} p-5 space-y-4 animate-krm-sheet`}>
-            <h3 className="text-base font-black text-[#0A0A0A]">
+            <h3 className="text-lg font-black text-[#0A0A0A]">
               Remove Project?
             </h3>
-            <p className="text-xs text-[#52525B] leading-relaxed">
+            <p className="text-[13px] text-[#3F3F46] leading-relaxed">
               This will permanently remove{' '}
               <strong className="text-[#0A0A0A]">{activeProj.name_en}</strong> and its order history from the app.
             </p>
@@ -4486,7 +4989,7 @@ export default function KiramanApp() {
               <button
                 type="button"
                 onClick={() => setDeleteProjectConfirm(false)}
-                className={`flex-1 py-2.5 rounded-xl ${SMOKED_WELL} text-xs font-bold text-[#0A0A0A] ${APPLE_BTN}`}
+                className={`flex-1 py-3 rounded-xl ${SMOKED_WELL} text-xs font-extrabold text-[#0A0A0A] ${APPLE_BTN}`}
               >
                 Cancel
               </button>
@@ -4494,7 +4997,7 @@ export default function KiramanApp() {
                 type="button"
                 disabled={busy}
                 onClick={handleDeleteProject}
-                className={`flex-1 py-2.5 rounded-xl bg-[#DC2626] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                className={`flex-1 py-3 rounded-xl bg-[#DC2626] text-white text-xs font-extrabold ${APPLE_BTN}`}
               >
                 {busy ? 'Deleting...' : 'Delete Project'}
               </button>
