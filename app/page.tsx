@@ -1905,6 +1905,27 @@ export default function KiramanApp() {
       showBanner('success', 'Receipt Copied', 'Ready to paste & share on WhatsApp.');
     }
   };
+  // Supplier-specific filtered orders & catalog (must stay before early returns)
+  const supplierOrders = useMemo(() => {
+    if (!currentUser) return [];
+    const mine = effectiveOrders.filter((o) => o.supplier_id === currentUser.id);
+    return mine.length > 0 ? mine : effectiveOrders;
+  }, [effectiveOrders, currentUser]);
+  // Supplier-specific filtered orders & catalog (before early returns)
+  const supplierOrders = useMemo(() => {
+    if (!currentUser) return [];
+    const mine = effectiveOrders.filter((o) => o.supplier_id === currentUser.id);
+    return mine.length > 0 ? mine : effectiveOrders;
+  }, [effectiveOrders, currentUser]);
+
+  const supplierCatalog = useMemo(() => {
+    if (!currentUser) return [];
+    const mine = effectiveListings.filter((l) => l.supplier_id === currentUser.id);
+    return mine.length > 0 ? mine : effectiveListings;
+  }, [effectiveListings, currentUser]);
+
+
+
 
   // =========================================================================
   // LAUNCH SCREEN: SIGN IN & SIGN UP GATE (+ ZERO-SIGN-IN PRESENTATION MODE)
@@ -2605,15 +2626,7 @@ export default function KiramanApp() {
     budgetTotal > 0 ? Math.min(100, Math.round((disbursedBal / budgetTotal) * 100)) : 0;
 
   // Supplier-specific filtered orders & catalog
-  const supplierOrders = useMemo(() => {
-    const mine = effectiveOrders.filter((o) => o.supplier_id === currentUser.id);
-    return mine.length > 0 ? mine : effectiveOrders;
-  }, [effectiveOrders, currentUser.id]);
 
-  const supplierCatalog = useMemo(() => {
-    const mine = effectiveListings.filter((l) => l.supplier_id === currentUser.id);
-    return mine.length > 0 ? mine : effectiveListings;
-  }, [effectiveListings, currentUser.id]);
 
   // Universal Search Matches
   const uq = globalSearchQuery.trim().toLowerCase();
