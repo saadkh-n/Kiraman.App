@@ -73,7 +73,6 @@ interface VaultLedgerEntry {
   created_at: string;
 }
 
-// High-Contrast Monochrome & Liquid Glass Surface Tokens
 const APPLE_BTN =
   'transition-all duration-150 select-none active:scale-[0.97] active:opacity-85 cursor-pointer';
 const GLASS_CHROME =
@@ -85,7 +84,6 @@ const PAPER_CARD =
 const SMOKED_WELL =
   'bg-[#F4F4F5] border border-[#E4E4E7]';
 
-// Distinct Visual Artwork per Material Category (Instant Eye Differentiation)
 function getMaterialVisualSvg(category: string, title: string): string {
   const cat = (category || title).toLowerCase();
 
@@ -163,7 +161,6 @@ function getMaterialVisualSvg(category: string, title: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-// Distinct Cover Banners per Supplier Storefront
 function getDepotBannerSvg(supplier: KiramanProfile): string {
   const isSteelDepot =
     supplier.business_name.toLowerCase().includes('steel') ||
@@ -190,7 +187,6 @@ function getDepotBannerSvg(supplier: KiramanProfile): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-// Distinct Architectural Cover Banners per Contractor Ad & Portfolio
 function getContractorCoverSvg(contractor: KiramanProfile): string {
   const isStructural =
     (contractor.specialty_en || '').toLowerCase().includes('grey') ||
@@ -411,13 +407,11 @@ export default function KiramanApp() {
   const [activePresentationStep, setActivePresentationStep] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
 
-  // Kiraman Logo Slide-Over Sidebar State
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [sidebarSection, setSidebarSection] = useState<SidebarSection>('menu');
   const [payoutChannel, setPayoutChannel] = useState<string>('Raast ID • PK36HABB000011223344');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
-  // Launch Screen Login / Sign Up State
   const [authTab, setAuthTab] = useState<AuthTab>('login');
   const [loginRoleFilter, setLoginRoleFilter] = useState<string>('ALL');
   const [loginSearch, setLoginSearch] = useState<string>('');
@@ -430,35 +424,29 @@ export default function KiramanApp() {
   const [signUpSpecialty, setSignUpSpecialty] = useState<string>('');
   const [signUpPec, setSignUpPec] = useState<string>('PEC C-4');
 
-  // Demo local state for Presentation Mode
   const [demoProfiles, setDemoProfiles] = useState<KiramanProfile[]>(DEMO_PROFILES);
   const [demoProjects, setDemoProjects] = useState<KiramanProject[]>(DEMO_PROJECTS);
   const [demoListings, setDemoListings] = useState<KiramanListing[]>(DEMO_LISTINGS);
   const [demoOrders, setDemoOrders] = useState<KiramanOrder[]>([]);
   const [demoFraudLogs, setDemoFraudLogs] = useState<KiramanFraudLog[]>([]);
 
-  // Vault Treasury Top-Up & Withdrawal State
   const [vaultModalMode, setVaultModalMode] = useState<'TOP_UP' | 'WITHDRAW' | null>(null);
   const [vaultAmountInput, setVaultAmountInput] = useState<string>('500000');
   const [vaultTransactions, setVaultTransactions] = useState<VaultLedgerEntry[]>([]);
 
-  // Local PoD image cache
   const [localPodPhotos, setLocalPodPhotos] = useState<Record<string, string>>({});
 
-  // Toast / Alert banner
   const [banner, setBanner] = useState<{
     type: 'success' | 'error' | 'alert';
     title: string;
     detail: string;
   } | null>(null);
 
-  // Standalone Full-Screen Supplier Storefront & Contractor Portfolio Pages
   const [activeSupplierStorePage, setActiveSupplierStorePage] =
     useState<KiramanProfile | null>(null);
   const [activeContractorPage, setActiveContractorPage] =
     useState<KiramanProfile | null>(null);
 
-  // Marketplace & Contractor Directory Modals
   const [marketplaceOpen, setMarketplaceOpen] = useState<boolean>(false);
   const [marketQuery, setMarketQuery] = useState<string>('');
   const [marketCategory, setMarketCategory] = useState<string>('ALL');
@@ -470,31 +458,25 @@ export default function KiramanApp() {
   const [contractorQuery, setContractorQuery] = useState<string>('');
   const [contractorFilter, setContractorFilter] = useState<string>('ALL');
 
-  // Universal Search Tab state
   const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
   const [searchScope, setSearchScope] = useState<SearchScope>('all');
 
-  // Project Modals
   const [newProjectOpen, setNewProjectOpen] = useState<boolean>(false);
   const [deleteProjectConfirm, setDeleteProjectConfirm] = useState<boolean>(false);
 
-  // PoD Photo Viewer & Red Flag Modal
   const [inspectOrder, setInspectOrder] = useState<KiramanOrder | null>(null);
   const [flagReason, setFlagReason] = useState<string>('Suspicious / staged site photo');
   const [showFlagForm, setShowFlagForm] = useState<boolean>(false);
 
-  // Shareable Transaction Receipt Modal
   const [receiptOrder, setReceiptOrder] = useState<KiramanOrder | null>(null);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
 
-  // New Project Form
   const [projName, setProjName] = useState<string>('');
   const [projLocation, setProjLocation] = useState<string>('');
   const [projBudget, setProjBudget] = useState<string>('5000000');
   const [projLat, setProjLat] = useState<string>('31.4697');
   const [projLng, setProjLng] = useState<string>('74.4428');
 
-  // Camera PoD input ref
   const podInputRef = useRef<HTMLInputElement | null>(null);
   const [podTargetOrder, setPodTargetOrder] = useState<KiramanOrder | null>(null);
 
@@ -527,7 +509,6 @@ export default function KiramanApp() {
     setBanner({ type, title, detail });
   };
 
-  // Resolved active datasets (Live Supabase vs Presentation Mode)
   const effectiveProfiles = useMemo(() => {
     if (presentationMode) return demoProfiles;
     return profiles.length > 0 ? profiles : demoProfiles;
@@ -553,7 +534,25 @@ export default function KiramanApp() {
     return fraudLogs;
   }, [presentationMode, demoFraudLogs, fraudLogs]);
 
-  // Extract synced PoD photos + Vault entries
+  // Unified activeUser & role flags available across all views (including standalone pages)
+  const activeUser = useMemo<KiramanProfile | null>(() => {
+    if (currentUser) return currentUser;
+    if (presentationMode) {
+      return (
+        effectiveProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
+        effectiveProfiles[0] ||
+        DEMO_PROFILES[0]
+      );
+    }
+    return null;
+  }, [currentUser, presentationMode, effectiveProfiles]);
+
+  const safeUser = activeUser as KiramanProfile;
+  const userRole = (safeUser?.role || 'OWNER').toUpperCase();
+  const isOwner = userRole === 'OWNER';
+  const isContractor = userRole === 'CONTRACTOR';
+  const isSupplier = userRole === 'SUPPLIER';
+
   const podPhotoMap = useMemo(() => {
     const map: Record<string, string> = { ...localPodPhotos };
     for (const log of effectiveFraudLogs) {
@@ -624,7 +623,6 @@ export default function KiramanApp() {
     return effectiveOrders.filter((o) => o.project_id === activeProj.id);
   }, [effectiveOrders, activeProj]);
 
-  // Protected Liquidity Calculation for Withdrawals
   const ringFencedOrderTotal = useMemo(() => {
     return projectOrders
       .filter((o) =>
@@ -713,6 +711,18 @@ export default function KiramanApp() {
     };
   }, [effectiveOrders]);
 
+  const supplierOrders = useMemo(() => {
+    if (!safeUser) return [];
+    const mine = effectiveOrders.filter((o) => o.supplier_id === safeUser.id);
+    return mine.length > 0 ? mine : effectiveOrders;
+  }, [effectiveOrders, safeUser]);
+
+  const supplierCatalog = useMemo(() => {
+    if (!safeUser) return [];
+    const mine = effectiveListings.filter((l) => l.supplier_id === safeUser.id);
+    return mine.length > 0 ? mine : effectiveListings;
+  }, [effectiveListings, safeUser]);
+
   const savePodPhotoLocally = (orderId: string, orderCode: string, dataUrl: string) => {
     setLocalPodPhotos((prev) => {
       const next = { ...prev, [orderId]: dataUrl, [orderCode]: dataUrl };
@@ -727,7 +737,6 @@ export default function KiramanApp() {
     });
   };
 
-  // Sign Up New Stakeholder Account
   const handleSignUpAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signUpName.trim() || !signUpBusiness.trim()) return;
@@ -780,10 +789,9 @@ export default function KiramanApp() {
     }
   };
 
-  // Two-Way Escrow Vault Treasury: Add Budget OR Withdraw Funds (Owner Only)
   const handleVaultTreasuryAction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeProj || !vaultModalMode || !currentUser) return;
+    if (!activeProj || !vaultModalMode || !safeUser) return;
 
     const amt = Math.max(0, Math.round(Number(vaultAmountInput) || 0));
     if (amt <= 0) {
@@ -847,8 +855,8 @@ export default function KiramanApp() {
       supabase.from('fraud_logs').insert({
         project_id: activeProj.id,
         project_name: activeProj.name_en,
-        actor_role: currentUser.role.toUpperCase(),
-        actor_name: currentUser.business_name,
+        actor_role: safeUser.role.toUpperCase(),
+        actor_name: safeUser.business_name,
         violation_code:
           vaultModalMode === 'TOP_UP' ? 'VAULT_TOP_UP' : 'VAULT_WITHDRAWAL',
         severity: 'INFO',
@@ -878,14 +886,16 @@ export default function KiramanApp() {
     );
   };
 
-  // Supplier Depot Quick Restock
   const handleSupplierRestock = async (item: KiramanListing, addQty = 100) => {
     notifyFeedback('tap');
     const nextQty = Number(item.stock_qty || 0) + addQty;
     if (presentationMode || item.id.startsWith('demo-')) {
-      setDemoListings((prev) =>
-        prev.map((l) => (l.id === item.id ? { ...l, stock_qty: nextQty } : l))
-      );
+      setDemoListings((prev) => {
+        const exists = prev.some((l) => l.id === item.id);
+        return exists
+          ? prev.map((l) => (l.id === item.id ? { ...l, stock_qty: nextQty } : l))
+          : [...prev, { ...item, stock_qty: nextQty }];
+      });
       showBanner(
         'success',
         'Depot Stock Updated',
@@ -902,7 +912,7 @@ export default function KiramanApp() {
     setBusy(false);
 
     if (error) {
-      const msg = String(error.message || error.code || "");
+      const msg = String(error.message || error.code || '');
       if (/PGRST205|schema cache|could not find the table|does not exist/i.test(msg)) {
         setDemoListings((prev) => {
           const exists = prev.some((l) => l.id === item.id);
@@ -911,13 +921,13 @@ export default function KiramanApp() {
             : [...prev, { ...item, stock_qty: nextQty }];
         });
         showBanner(
-          "success",
-          "Depot Stock Updated (Local)",
+          'success',
+          'Depot Stock Updated (Local)',
           `${item.name_en} restocked to ${nextQty} ${item.unit_en}.`
         );
         return;
       }
-      showBanner("error", "Restock Failed", error.message);
+      showBanner('error', 'Restock Failed', error.message);
       return;
     }
     await refresh();
@@ -928,7 +938,6 @@ export default function KiramanApp() {
     );
   };
 
-  // Pin hardware GPS for new project
   const handlePinCurrentGps = () => {
     notifyFeedback('tap');
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -956,15 +965,14 @@ export default function KiramanApp() {
     );
   };
 
-  // Create Project
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser || !projName.trim()) return;
+    if (!safeUser || !projName.trim()) return;
     notifyFeedback('tap');
 
     const budgetNum = Math.max(50000, Number(projBudget) || 5000000);
     const payload = {
-      owner_id: currentUser.id,
+      owner_id: safeUser.id,
       sector: 'Construction',
       name_en: projName.trim(),
       location_label: projLocation.trim() || 'Lahore, Pakistan',
@@ -1019,7 +1027,6 @@ export default function KiramanApp() {
     showBanner('success', 'Project Vault Funded', `${payload.name_en} is live on ledger.`);
   };
 
-  // Remove Project directly in app
   const handleDeleteProject = async () => {
     if (!activeProj) return;
     notifyFeedback('alert');
@@ -1051,7 +1058,6 @@ export default function KiramanApp() {
     showBanner('success', 'Project Removed', `${activeProj.name_en} permanently deleted.`);
   };
 
-  // Assign / Hire Contractor
   const handleHireContractor = async (contractor: KiramanProfile) => {
     if (!activeProj) {
       showBanner('error', 'No Active Project', 'Create or select a project first.');
@@ -1105,10 +1111,9 @@ export default function KiramanApp() {
     );
   };
 
-  // Place Requisition (Gate 1: BOQ Rate-Lock Check)
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedListing || !activeProj || !currentUser) return;
+    if (!selectedListing || !activeProj || !safeUser) return;
 
     const qty = Math.max(1, Number(orderQty) || 1);
     const rate = Number(proposedRate) || Number(selectedListing.locked_rate);
@@ -1119,8 +1124,8 @@ export default function KiramanApp() {
       const fraudPayload = {
         project_id: activeProj.id,
         project_name: activeProj.name_en,
-        actor_role: currentUser.role.toUpperCase(),
-        actor_name: currentUser.business_name,
+        actor_role: safeUser.role.toUpperCase(),
+        actor_name: safeUser.business_name,
         violation_code: 'BOQ_RATE_OVERBILLING',
         severity: 'CRITICAL',
         summary_en: `Blocked inflated requisition for ${selectedListing.name_en}: billed ${formatPKR(rate)} vs locked rate ${formatPKR(lockedRate)} (+${formatPKR(overcharge)} overcharge).`,
@@ -1154,18 +1159,18 @@ export default function KiramanApp() {
 
     const totalCost = qty * rate;
     const orderCode = generateOrderCode();
-    const isOwnerOrdering = currentUser.role.toUpperCase() === 'OWNER';
+    const isOwnerOrdering = safeUser.role.toUpperCase() === 'OWNER';
 
     const orderPayload = {
       order_code: orderCode,
       project_id: activeProj.id,
       project_name: activeProj.name_en,
       contractor_id: isOwnerOrdering
-        ? activeProj.assigned_contractor_id || currentUser.id
-        : currentUser.id,
+        ? activeProj.assigned_contractor_id || safeUser.id
+        : safeUser.id,
       contractor_name: isOwnerOrdering
-        ? activeProj.assigned_contractor_name || currentUser.business_name
-        : currentUser.business_name,
+        ? activeProj.assigned_contractor_name || safeUser.business_name
+        : safeUser.business_name,
       supplier_id: selectedListing.supplier_id,
       supplier_name: selectedListing.supplier_name,
       listing_id: selectedListing.id,
@@ -1219,7 +1224,6 @@ export default function KiramanApp() {
     );
   };
 
-  // Owner Approves Order -> Locks Funds in Escrow
   const handleOwnerApproveEscrow = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     if (presentationMode) {
@@ -1253,7 +1257,6 @@ export default function KiramanApp() {
     );
   };
 
-  // Supplier Dispatches Material with Deterministic Waybill
   const handleSupplierDispatch = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     const waybill = generateOrderCode().replace('KRM-', 'WB-');
@@ -1286,7 +1289,6 @@ export default function KiramanApp() {
     showBanner('success', 'Material Dispatched', `Waybill ${waybill} active.`);
   };
 
-  // Contractor Captures PoD Photo (Gate 2: GPS Geofence + Gate 3: 64-bit dHash)
   const triggerPodCamera = (order: KiramanOrder) => {
     notifyFeedback('tap');
     setPodTargetOrder(order);
@@ -1299,7 +1301,7 @@ export default function KiramanApp() {
   const handlePodPhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     const order = podTargetOrder;
-    if (!file || !order || !activeProj || !currentUser) return;
+    if (!file || !order || !activeProj || !safeUser) return;
 
     setBusy(true);
     try {
@@ -1315,8 +1317,8 @@ export default function KiramanApp() {
         const dupFraud = {
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: currentUser.role.toUpperCase(),
-          actor_name: currentUser.business_name,
+          actor_role: safeUser.role.toUpperCase(),
+          actor_name: safeUser.business_name,
           violation_code: 'DUPLICATE_POD_DHASH',
           severity: 'CRITICAL',
           summary_en: `Blocked recycled PoD photo on ${order.order_code}: matches perceptual dHash ${dhash} from ${duplicateOrder.order_code}.`,
@@ -1368,8 +1370,8 @@ export default function KiramanApp() {
         const gpsFraud = {
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: currentUser.role.toUpperCase(),
-          actor_name: currentUser.business_name,
+          actor_role: safeUser.role.toUpperCase(),
+          actor_name: safeUser.business_name,
           violation_code: 'GPS_GEOFENCE_BREACH',
           severity: 'CRITICAL',
           summary_en: `Blocked off-site PoD upload on ${order.order_code}: captured ${distMeters}m away from site pin (limit ${radiusLimit}m).`,
@@ -1430,8 +1432,8 @@ export default function KiramanApp() {
         supabase.from('fraud_logs').insert({
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: currentUser.role.toUpperCase(),
-          actor_name: currentUser.business_name,
+          actor_role: safeUser.role.toUpperCase(),
+          actor_name: safeUser.business_name,
           violation_code: 'POD_PHOTO_SYNC',
           severity: 'INFO',
           summary_en: `PoD photo uploaded for ${order.order_code}`,
@@ -1470,7 +1472,6 @@ export default function KiramanApp() {
     }
   };
 
-  // Owner Verifies Photo & Releases Escrow -> Generates Shareable Receipt
   const handleVerifyAndRelease = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     const amount = Number(order.total_cost) || 0;
@@ -1530,16 +1531,15 @@ export default function KiramanApp() {
     showBanner('success', 'Payment Disbursed', `${formatPKR(amount)} released from vault.`);
   };
 
-  // Owner Red Flags Suspicious Photo
   const handleRedFlagOrder = async (order: KiramanOrder) => {
-    if (!currentUser) return;
+    if (!safeUser) return;
     const reasonText = flagReason.trim() || 'Suspicious or unverified delivery photo';
 
     const flagPayload = {
       project_id: order.project_id,
       project_name: order.project_name || activeProj?.name_en || 'Project',
       actor_role: 'OWNER',
-      actor_name: currentUser.business_name,
+      actor_name: safeUser.business_name,
       violation_code: 'OWNER_POD_RED_FLAG',
       severity: 'CRITICAL',
       summary_en: `Owner Red-Flagged ${order.order_code} (${order.material_name_en}): ${reasonText}. Escrow payout frozen.`,
@@ -1587,7 +1587,6 @@ export default function KiramanApp() {
     );
   };
 
-  // Auto Role-Switching Presentation Mode Scenarios
   const handleRunPresentationAction = (
     action:
       | 'step_order'
@@ -1883,7 +1882,6 @@ export default function KiramanApp() {
     }
   };
 
-  // Share Digital Receipt via Native iOS Share Sheet / Clipboard
   const handleShareReceipt = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     const txnId = `TXN-${order.order_code.replace('KRM-', '')}-8492`;
@@ -1920,27 +1918,11 @@ export default function KiramanApp() {
       showBanner('success', 'Receipt Copied', 'Ready to paste & share on WhatsApp.');
     }
   };
-  // Supplier-specific filtered orders & catalog (must stay before early returns)
-  const supplierOrders = useMemo(() => {
-    if (!currentUser) return [];
-    const mine = effectiveOrders.filter((o) => o.supplier_id === currentUser.id);
-    return mine.length > 0 ? mine : effectiveOrders;
-  }, [effectiveOrders, currentUser]);
-  // Supplier-specific filtered orders & catalog (before early returns)
-
-  const supplierCatalog = useMemo(() => {
-    if (!currentUser) return [];
-    const mine = effectiveListings.filter((l) => l.supplier_id === currentUser.id);
-    return mine.length > 0 ? mine : effectiveListings;
-  }, [effectiveListings, currentUser]);
-
-
-
 
   // =========================================================================
   // LAUNCH SCREEN: SIGN IN & SIGN UP GATE (+ ZERO-SIGN-IN PRESENTATION MODE)
   // =========================================================================
-  if (!currentUser) {
+  if (!currentUser && !presentationMode) {
     const filteredLoginProfiles = effectiveProfiles.filter((p) => {
       const roleMatch =
         loginRoleFilter === 'ALL' || p.role.toUpperCase() === loginRoleFilter;
@@ -1980,7 +1962,7 @@ export default function KiramanApp() {
                   setPresentationMode(true);
                   setPresentationCollapsed(false);
                   const demoStart =
-                    demoProfiles.find((p) => p.role.toUpperCase() === "OWNER") ||
+                    demoProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
                     demoProfiles[0];
                   if (demoStart) {
                     selectProfile(demoStart.id);
@@ -2460,25 +2442,25 @@ export default function KiramanApp() {
           </div>
         </main>
 
-        {currentUser?.role?.toUpperCase() === "OWNER" && (
+        {isOwner && (
           <div
-          className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
-        >
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => handleHireContractor(c)}
-            className={`w-full py-3.5 rounded-2xl text-[13px] font-extrabold ${
-              isAssigned
-                ? 'bg-[#16A34A] text-white'
-                : 'bg-[#0A0A0A] text-white'
-            } ${APPLE_BTN}`}
+            className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
           >
-            {isAssigned
-              ? `Assigned to ${activeProj?.name_en || 'Active Site'} ✓`
-              : `Hire & Assign ${c.business_name} to Active Site`}
-          </button>
-        </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleHireContractor(c)}
+              className={`w-full py-3.5 rounded-2xl text-[13px] font-extrabold ${
+                isAssigned
+                  ? 'bg-[#16A34A] text-white'
+                  : 'bg-[#0A0A0A] text-white'
+              } ${APPLE_BTN}`}
+            >
+              {isAssigned
+                ? `Assigned to ${activeProj?.name_en || 'Active Site'} ✓`
+                : `Hire & Assign ${c.business_name} to Active Site`}
+            </button>
+          </div>
         )}
       </div>
     );
@@ -2603,20 +2585,20 @@ export default function KiramanApp() {
                       <p className="text-xs text-[#52525B]">per {item.unit_en}</p>
                     </div>
                   </div>
-                  {currentUser?.role?.toUpperCase() !== "SUPPLIER" && (
+                  {!isSupplier && (
                     <button
-                    type="button"
-                    onClick={() => {
-                      notifyFeedback('tap');
-                      setSelectedListing(item);
-                      setOrderQty('50');
-                      setProposedRate(String(item.locked_rate));
-                      setMarketplaceOpen(true);
-                    }}
-                    className={`w-full py-3 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
-                  >
-                    Order from Storefront via Escrow
-                  </button>
+                      type="button"
+                      onClick={() => {
+                        notifyFeedback('tap');
+                        setSelectedListing(item);
+                        setOrderQty('50');
+                        setProposedRate(String(item.locked_rate));
+                        setMarketplaceOpen(true);
+                      }}
+                      className={`w-full py-3 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
+                    >
+                      Order from Storefront via Escrow
+                    </button>
                   )}
                 </div>
               </div>
@@ -2630,10 +2612,7 @@ export default function KiramanApp() {
   // =========================================================================
   // AUTHENTICATED MAIN WORKSPACE (3-Tier Hierarchy + Role-Isolated Project)
   // =========================================================================
-  const userRole = currentUser.role.toUpperCase();
-  const isOwner = userRole === 'OWNER';
-  const isContractor = userRole === 'CONTRACTOR';
-  const isSupplier = userRole === 'SUPPLIER';
+  if (!safeUser) return null;
 
   const budgetTotal = Number(activeProj?.total_budget || 0);
   const escrowBal = Number(activeProj?.escrow_balance || 0);
@@ -2641,10 +2620,6 @@ export default function KiramanApp() {
   const spentPct =
     budgetTotal > 0 ? Math.min(100, Math.round((disbursedBal / budgetTotal) * 100)) : 0;
 
-  // Supplier-specific filtered orders & catalog
-
-
-  // Universal Search Matches
   const uq = globalSearchQuery.trim().toLowerCase();
   const matchedContractors = contractorsList.filter(
     (c) =>
@@ -2681,7 +2656,6 @@ export default function KiramanApp() {
 
   return (
     <div className="min-h-dvh w-full max-w-md mx-auto bg-[#F5F5F7] text-[#0A0A0A] flex flex-col relative">
-      {/* Hidden Native iPhone Camera Input for PoD */}
       <input
         ref={podInputRef}
         type="file"
@@ -2691,9 +2665,6 @@ export default function KiramanApp() {
         className="hidden"
       />
 
-      {/* ================================================================= */}
-      {/* STICKY LIQUID GLASS TOP HEADER                                    */}
-      {/* ================================================================= */}
       <header
         className={`sticky top-0 z-30 ${GLASS_CHROME} border-b px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5`}
       >
@@ -2713,14 +2684,14 @@ export default function KiramanApp() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-[13px] font-black text-[#0A0A0A] truncate">
-                  {currentUser.full_name}
+                  {safeUser.full_name}
                 </p>
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0A0A0A] text-white">
                   {userRole}
                 </span>
               </div>
               <p className="text-xs text-[#3F3F46] truncate">
-                {currentUser.business_name}
+                {safeUser.business_name}
               </p>
             </div>
           </button>
@@ -2732,6 +2703,12 @@ export default function KiramanApp() {
               if (!presentationMode) {
                 setPresentationMode(true);
                 setPresentationCollapsed(false);
+                if (!currentUser) {
+                  const demoStart =
+                    demoProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
+                    demoProfiles[0];
+                  if (demoStart) selectProfile(demoStart.id);
+                }
               } else {
                 setPresentationCollapsed((prev) => !prev);
               }
@@ -2753,7 +2730,6 @@ export default function KiramanApp() {
           </button>
         </div>
 
-        {/* Collapsible Auto-Role-Switching Presentation Dock */}
         {presentationMode && !presentationCollapsed && (
           <div className={`mt-2.5 p-3 rounded-2xl ${PAPER_CARD} space-y-2.5 animate-krm-sheet`}>
             <div className="flex items-center justify-between">
@@ -2848,9 +2824,6 @@ export default function KiramanApp() {
         )}
       </header>
 
-      {/* ================================================================= */}
-      {/* STRATEGIC FUNCTIONAL ALERT BANNER                                 */}
-      {/* ================================================================= */}
       {banner && (
         <div className="px-4 pt-3">
           <div
@@ -2890,13 +2863,7 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MAIN SCROLLABLE CONTENT                                           */}
-      {/* ================================================================= */}
       <main className="flex-1 px-4 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] space-y-5">
-        {/* --------------------------------------------------------------- */}
-        {/* TAB 1: HOME (Original 3-Tier Layout Preserved Across All Roles) */}
-        {/* --------------------------------------------------------------- */}
         {activeTab === 'home' && (
           <>
             <div className="flex items-center justify-between">
@@ -2918,7 +2885,6 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* TIER 1: SLIM CONTEXT STRIP */}
             <div className={`px-4 py-3 rounded-2xl ${PAPER_CARD} flex items-center justify-between gap-3`}>
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
@@ -2940,81 +2906,83 @@ export default function KiramanApp() {
               </button>
             </div>
 
-            {/* TIER 2: OVERSIZED HERO CARD — MATERIAL MARKETPLACE */}
-            <div className={`p-5 rounded-3xl ${PAPER_CARD} space-y-4`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="w-13 h-13 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
-                  <Store className="w-6 h-6 text-[#F59E0B]" />
-                </div>
-                <span className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
-                  {suppliersList.length} VERIFIED DEPOTS
-                </span>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-black text-[#0A0A0A]">
-                  Material Marketplace
-                </h2>
-                <p className="mt-1 text-[13px] text-[#3F3F46] leading-relaxed">
-                  Open supplier storefronts, compare Cement, Steel & Brick prices with visual specs, and lock BOQ rates in escrow.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {['OPC Cement', 'Grade-60 Rebar', 'Kiln Bricks', 'Crush Bajri'].map(
-                  (tag) => (
-                    <span
-                      key={tag}
-                      className={`px-2.5 py-1 rounded-md text-xs font-bold ${SMOKED_WELL} text-[#27272A]`}
-                    >
-                      {tag}
-                    </span>
-                  )
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  notifyFeedback('tap');
-                  setPresentationCollapsed(true);
-                  setMarketCategory('ALL');
-                  setMarketplaceOpen(true);
-                }}
-                className={`w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-between ${APPLE_BTN}`}
-              >
-                <span>Explore {effectiveListings.length} Materials & Storefronts</span>
-                <ArrowUpRight className="w-4 h-4 text-[#F59E0B]" />
-              </button>
-            </div>
-
-            {/* TIER 3: 2-COLUMN BENTO SPLIT */}
-            <div className="grid grid-cols-2 gap-3.5">
-              <button
-                type="button"
-                onClick={() => {
-                  notifyFeedback('tap');
-                  setPresentationCollapsed(true);
-                  setHireContractorOpen(true);
-                }}
-                className={`text-left p-4 rounded-3xl ${PAPER_CARD} hover:border-[#0A0A0A] flex flex-col justify-between min-h-[176px] ${APPLE_BTN}`}
-              >
-                <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center">
-                  <HardHat className="w-5 h-5 text-[#3B82F6]" />
-                </div>
-
-                <div className="mt-4">
-                  <span className="text-[11px] font-extrabold text-[#3B82F6] uppercase tracking-wider">
-                    {contractorsList.length} PEC Builders
+            {!isSupplier && (
+              <div className={`p-5 rounded-3xl ${PAPER_CARD} space-y-4`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="w-13 h-13 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
+                    <Store className="w-6 h-6 text-[#F59E0B]" />
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold ${SMOKED_WELL} text-[#0A0A0A]`}>
+                    {suppliersList.length} VERIFIED DEPOTS
                   </span>
-                  <h3 className="text-base font-black text-[#0A0A0A] mt-0.5 leading-snug">
-                    Hire Contractor
-                  </h3>
-                  <p className="text-xs text-[#3F3F46] mt-1 line-clamp-2">
-                    View past site portfolios, ratings & call directly.
+                </div>
+
+                <div>
+                  <h2 className="text-xl font-black text-[#0A0A0A]">
+                    Material Marketplace
+                  </h2>
+                  <p className="mt-1 text-[13px] text-[#3F3F46] leading-relaxed">
+                    Open supplier storefronts, compare Cement, Steel & Brick prices with visual specs, and lock BOQ rates in escrow.
                   </p>
                 </div>
-              </button>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {['OPC Cement', 'Grade-60 Rebar', 'Kiln Bricks', 'Crush Bajri'].map(
+                    (tag) => (
+                      <span
+                        key={tag}
+                        className={`px-2.5 py-1 rounded-md text-xs font-bold ${SMOKED_WELL} text-[#27272A]`}
+                      >
+                        {tag}
+                      </span>
+                    )
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    notifyFeedback('tap');
+                    setPresentationCollapsed(true);
+                    setMarketCategory('ALL');
+                    setMarketplaceOpen(true);
+                  }}
+                  className={`w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-between ${APPLE_BTN}`}
+                >
+                  <span>Explore {effectiveListings.length} Materials & Storefronts</span>
+                  <ArrowUpRight className="w-4 h-4 text-[#F59E0B]" />
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3.5">
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    notifyFeedback('tap');
+                    setPresentationCollapsed(true);
+                    setHireContractorOpen(true);
+                  }}
+                  className={`text-left p-4 rounded-3xl ${PAPER_CARD} hover:border-[#0A0A0A] flex flex-col justify-between min-h-[176px] ${APPLE_BTN}`}
+                >
+                  <div className="w-11 h-11 rounded-2xl krm-icon-tile flex items-center justify-center">
+                    <HardHat className="w-5 h-5 text-[#3B82F6]" />
+                  </div>
+
+                  <div className="mt-4">
+                    <span className="text-[11px] font-extrabold text-[#3B82F6] uppercase tracking-wider">
+                      {contractorsList.length} PEC Builders
+                    </span>
+                    <h3 className="text-base font-black text-[#0A0A0A] mt-0.5 leading-snug">
+                      Hire Contractor
+                    </h3>
+                    <p className="text-xs text-[#3F3F46] mt-1 line-clamp-2">
+                      View past site portfolios, ratings & call directly.
+                    </p>
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -3054,7 +3022,6 @@ export default function KiramanApp() {
               </button>
             </div>
 
-            {/* CONTRACTOR / SUPPLIER PAYOUT LEDGER ON HOME */}
             {(isContractor || isSupplier) && (
               <div className={`p-4 rounded-3xl ${PAPER_CARD} space-y-3`}>
                 <div className="flex items-center justify-between">
@@ -3112,9 +3079,6 @@ export default function KiramanApp() {
           </>
         )}
 
-        {/* --------------------------------------------------------------- */}
-        {/* TAB 2: PROJECT (Role-Isolated Header + Shared Delivery Pipeline)*/}
-        {/* --------------------------------------------------------------- */}
         {activeTab === 'project' && (
           <>
             <h1 className="text-2xl font-black tracking-tight text-[#0A0A0A]">
@@ -3148,7 +3112,6 @@ export default function KiramanApp() {
               </div>
             ) : (
               <>
-                {/* Project Switcher (Owners can create/delete; Contractors/Suppliers only switch sites) */}
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={activeProj.id}
@@ -3194,9 +3157,6 @@ export default function KiramanApp() {
                   )}
                 </div>
 
-                {/* ========================================================= */}
-                {/* ROLE-SPECIFIC TOP HERO CARD (Owner Vault vs Builder vs Depot) */}
-                {/* ========================================================= */}
                 {isOwner && (
                   <div className="p-5 rounded-3xl bg-[#0A0A0A] text-white border border-black shadow-[0_18px_40px_rgba(0,0,0,0.2)] space-y-4">
                     <div className="flex items-start justify-between gap-3">
@@ -3352,7 +3312,7 @@ export default function KiramanApp() {
                           {formatPKR(walletStats.totalEscrowed)}
                         </h2>
                         <p className="text-xs text-zinc-300 mt-1">
-                          100% ring-fenced before truck dispatch • {currentUser.area || 'Main Depot'}
+                          100% ring-fenced before truck dispatch • {safeUser.area || 'Main Depot'}
                         </p>
                       </div>
                       <div className="w-12 h-12 rounded-2xl krm-icon-tile flex items-center justify-center shrink-0">
@@ -3385,7 +3345,7 @@ export default function KiramanApp() {
                       type="button"
                       onClick={() => {
                         notifyFeedback('tap');
-                        setActiveSupplierStorePage(currentUser);
+                        setActiveSupplierStorePage(safeUser);
                       }}
                       className={`w-full py-3 px-4 rounded-2xl bg-white text-[#0A0A0A] text-[13px] font-black flex items-center justify-center gap-1.5 ${APPLE_BTN}`}
                     >
@@ -3395,7 +3355,6 @@ export default function KiramanApp() {
                   </div>
                 )}
 
-                {/* ACTIVE ORDER REQUESTS */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-base font-black text-[#0A0A0A]">
@@ -3627,7 +3586,6 @@ export default function KiramanApp() {
                   )}
                 </div>
 
-                {/* SUPPLIER DEPOT INVENTORY RESTOCK SECTION (Supplier Only) */}
                 {isSupplier && (
                   <div className="space-y-2.5 pt-1">
                     <h3 className="text-base font-black text-[#0A0A0A]">
@@ -3666,9 +3624,6 @@ export default function KiramanApp() {
           </>
         )}
 
-        {/* --------------------------------------------------------------- */}
-        {/* TAB 3: HISTORY (Site Photos, Owner-Only Vault Logs, Receipts)   */}
-        {/* --------------------------------------------------------------- */}
         {activeTab === 'history' && (
           <>
             <div className="flex items-center justify-between">
@@ -3785,7 +3740,6 @@ export default function KiramanApp() {
               )}
             </div>
 
-            {/* Vault Top-Ups & Withdrawals (Owner Only) */}
             {isOwner && combinedVaultEntries.length > 0 && (
               <div className="space-y-2.5">
                 <h3 className="text-base font-black text-[#0A0A0A]">
@@ -3894,9 +3848,6 @@ export default function KiramanApp() {
           </>
         )}
 
-        {/* --------------------------------------------------------------- */}
-        {/* TAB 4: UNIVERSAL SEARCH                                         */}
-        {/* --------------------------------------------------------------- */}
         {activeTab === 'search' && (
           <>
             <h1 className="text-2xl font-black tracking-tight text-[#0A0A0A]">
@@ -3973,19 +3924,21 @@ export default function KiramanApp() {
                           {item.supplier_name} • {formatPKR(item.locked_rate)} / {item.unit_en}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          notifyFeedback('tap');
-                          setSelectedListing(item);
-                          setOrderQty('50');
-                          setProposedRate(String(item.locked_rate));
-                          setMarketplaceOpen(true);
-                        }}
-                        className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
-                      >
-                        Order
-                      </button>
+                      {!isSupplier && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            notifyFeedback('tap');
+                            setSelectedListing(item);
+                            setOrderQty('50');
+                            setProposedRate(String(item.locked_rate));
+                            setMarketplaceOpen(true);
+                          }}
+                          className={`px-3.5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold shrink-0 ${APPLE_BTN}`}
+                        >
+                          Order
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -4096,9 +4049,6 @@ export default function KiramanApp() {
         )}
       </main>
 
-      {/* ================================================================= */}
-      {/* FIXED 4-TAB NAVIGATION FOOTER                                     */}
-      {/* ================================================================= */}
       <nav
         className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]`}
       >
@@ -4132,9 +4082,6 @@ export default function KiramanApp() {
         </div>
       </nav>
 
-      {/* ================================================================= */}
-      {/* SLIDE-OVER KIRAMAN LOGO NAVIGATION SIDEBAR                        */}
-      {/* ================================================================= */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex">
           <div
@@ -4172,9 +4119,9 @@ export default function KiramanApp() {
                     {userRole}
                   </span>
                 </div>
-                <p className="text-base font-black">{currentUser.full_name}</p>
-                <p className="text-xs text-zinc-300">{currentUser.business_name}</p>
-                <p className="text-xs text-zinc-400">{currentUser.phone || '+92 300 8421904'}</p>
+                <p className="text-base font-black">{safeUser.full_name}</p>
+                <p className="text-xs text-zinc-300">{safeUser.business_name}</p>
+                <p className="text-xs text-zinc-400">{safeUser.phone || '+92 300 8421904'}</p>
               </div>
 
               {sidebarSection === 'menu' && (
@@ -4265,13 +4212,13 @@ export default function KiramanApp() {
                   </div>
                   <div className="space-y-1.5 text-[13px]">
                     <p className="text-[#52525B]">
-                      Name: <strong className="text-[#0A0A0A]">{currentUser.full_name}</strong>
+                      Name: <strong className="text-[#0A0A0A]">{safeUser.full_name}</strong>
                     </p>
                     <p className="text-[#52525B]">
-                      Organization: <strong className="text-[#0A0A0A]">{currentUser.business_name}</strong>
+                      Organization: <strong className="text-[#0A0A0A]">{safeUser.business_name}</strong>
                     </p>
                     <p className="text-[#52525B]">
-                      Location: <strong className="text-[#0A0A0A]">{currentUser.area || currentUser.city || 'Lahore'}</strong>
+                      Location: <strong className="text-[#0A0A0A]">{safeUser.area || safeUser.city || 'Lahore'}</strong>
                     </p>
                   </div>
                 </div>
@@ -4368,9 +4315,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL A: VAULT ADD BUDGET & WITHDRAW FUNDS SHEET (Owner Only)     */}
-      {/* ================================================================= */}
       {isOwner && vaultModalMode && activeProj && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <form
@@ -4482,9 +4426,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL B: MATERIAL MARKETPLACE & BOQ CHECKOUT                      */}
-      {/* ================================================================= */}
       {marketplaceOpen && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
@@ -4722,18 +4663,20 @@ export default function KiramanApp() {
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>Chat</span>
                             </a>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                notifyFeedback('tap');
-                                setSelectedListing(item);
-                                setOrderQty('50');
-                                setProposedRate(String(item.locked_rate));
-                              }}
-                              className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
-                            >
-                              Order via Escrow
-                            </button>
+                            {!isSupplier && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  notifyFeedback('tap');
+                                  setSelectedListing(item);
+                                  setOrderQty('50');
+                                  setProposedRate(String(item.locked_rate));
+                                }}
+                                className={`flex-1 py-2.5 px-3 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                              >
+                                Order via Escrow
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -4746,9 +4689,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL C: CONTRACTOR DIRECTORY (Opens Standalone Portfolio Page)   */}
-      {/* ================================================================= */}
       {hireContractorOpen && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
@@ -4847,18 +4787,20 @@ export default function KiramanApp() {
                         >
                           Open Portfolio Page
                         </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleHireContractor(c)}
-                          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold ${
-                            isAssigned
-                              ? 'bg-[#16A34A] text-white'
-                              : 'bg-[#0A0A0A] text-white'
-                          } ${APPLE_BTN}`}
-                        >
-                          {isAssigned ? 'Hired ✓' : 'Hire Builder'}
-                        </button>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleHireContractor(c)}
+                            className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold ${
+                              isAssigned
+                                ? 'bg-[#16A34A] text-white'
+                                : 'bg-[#0A0A0A] text-white'
+                            } ${APPLE_BTN}`}
+                          >
+                            {isAssigned ? 'Hired ✓' : 'Hire Builder'}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -4869,9 +4811,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL D: PHOTO VERIFICATION & RED FLAG MODAL                      */}
-      {/* ================================================================= */}
       {inspectOrder && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <div
@@ -5026,9 +4965,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL E: SHAREABLE DIGITAL RECEIPT                                */}
-      {/* ================================================================= */}
       {receiptOrder && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-white text-[#0A0A0A] shadow-2xl border border-[#D4D4D8] animate-krm-sheet">
@@ -5116,9 +5052,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL F: CREATE NEW PROJECT VAULT (Owner Only)                    */}
-      {/* ================================================================= */}
       {isOwner && newProjectOpen && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
           <form
@@ -5204,9 +5137,6 @@ export default function KiramanApp() {
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL G: CONFIRM REMOVE PROJECT (Owner Only)                      */}
-      {/* ================================================================= */}
       {isOwner && deleteProjectConfirm && activeProj && (
         <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-4">
           <div className={`w-full max-w-sm rounded-3xl ${GLASS_MODAL} p-5 space-y-4 animate-krm-sheet`}>
