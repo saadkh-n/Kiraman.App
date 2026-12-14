@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Building2,
   HardHat,
@@ -47,7 +47,6 @@ import {
   useKiramanSync,
   formatPKR,
   getDistanceMeters,
-  compressImageForPod,
   computeImageDHash,
   triggerFeedback,
   generateOrderCode,
@@ -59,10 +58,28 @@ import {
   type KiramanFraudLog,
 } from '@/lib/kiraman';
 
+import type { DemoSyncOrder } from '@/app/api/demo-sync/route';
+import {
+  compressPodImage,
+  pushDemoOrderUpdate,
+  useDemoSync,
+} from '@/lib/useDemoSync';
+
+const DEMO_SYNC_ROOM = 'kiraman-demo';
+
 type MainTab = 'home' | 'project' | 'history' | 'search';
 type AuthTab = 'login' | 'signup';
 type SearchScope = 'all' | 'materials' | 'suppliers' | 'contractors' | 'transactions';
 type SidebarSection = 'menu' | 'account' | 'payments' | 'settings';
+type ActorRole = 'OWNER' | 'CONTRACTOR' | 'SUPPLIER';
+
+interface SyncableOrder extends KiramanOrder {
+  podImageUrl?: string;
+  dHash?: string;
+  gpsCoords?: string;
+  waybillNo?: string;
+  updatedAt?: number;
+}
 
 interface VaultLedgerEntry {
   id: string;
@@ -83,6 +100,10 @@ const PAPER_CARD =
   'bg-white border border-[#D4D4D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)]';
 const SMOKED_WELL =
   'bg-[#F4F4F5] border border-[#E4E4E7]';
+
+function stampNow(): number {
+  return new Date().getTime();
+}
 
 function getMaterialVisualSvg(category: string, title: string): string {
   const cat = (category || title).toLowerCase();
@@ -382,6 +403,14 @@ function cleanWhatsAppUrl(phone?: string | null, message?: string): string {
   return `https://wa.me/${normalized}${query}`;
 }
 
+function normalizeRole(role?: string | null): ActorRole {
+  const upper = (role || 'OWNER').toUpperCase();
+  if (upper === 'CONTRACTOR' || upper === 'SUPPLIER' || upper === 'OWNER') {
+    return upper;
+  }
+  return 'OWNER';
+}
+
 export default function KiramanApp() {
   const {
     lang,
@@ -401,8 +430,17 @@ export default function KiramanApp() {
     refresh,
   } = useKiramanSync();
 
+  const [orderOverrides, setOrderOverrides] = useState<
+    Record<string, Partial<SyncableOrder>>
+  >({});
+  const [insertedOrders, setInsertedOrders] = useState<SyncableOrder[]>([]);
+  const [remoteSyncOrders, setRemoteSyncOrders] = useState<
+    Record<string, DemoSyncOrder>
+  >({});
+
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [presentationMode, setPresentationMode] = useState<boolean>(false);
+  const [presentationActor, setPresentationActor] = useState<KiramanProfile | null>(null);
   const [presentationCollapsed, setPresentationCollapsed] = useState<boolean>(false);
   const [activePresentationStep, setActivePresentationStep] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
@@ -415,7 +453,7 @@ export default function KiramanApp() {
   const [authTab, setAuthTab] = useState<AuthTab>('login');
   const [loginRoleFilter, setLoginRoleFilter] = useState<string>('ALL');
   const [loginSearch, setLoginSearch] = useState<string>('');
-  const [signUpRole, setSignUpRole] = useState<'OWNER' | 'CONTRACTOR' | 'SUPPLIER'>('OWNER');
+  const [signUpRole, setSignUpRole] = useState<ActorRole>('OWNER');
   const [signUpName, setSignUpName] = useState<string>('');
   const [signUpBusiness, setSignUpBusiness] = useState<string>('');
   const [signUpPhone, setSignUpPhone] = useState<string>('');
@@ -427,7 +465,6 @@ export default function KiramanApp() {
   const [demoProfiles, setDemoProfiles] = useState<KiramanProfile[]>(DEMO_PROFILES);
   const [demoProjects, setDemoProjects] = useState<KiramanProject[]>(DEMO_PROJECTS);
   const [demoListings, setDemoListings] = useState<KiramanListing[]>(DEMO_LISTINGS);
-  const [demoOrders, setDemoOrders] = useState<KiramanOrder[]>([]);
   const [demoFraudLogs, setDemoFraudLogs] = useState<KiramanFraudLog[]>([]);
 
   const [vaultModalMode, setVaultModalMode] = useState<'TOP_UP' | 'WITHDRAW' | null>(null);
@@ -479,35 +516,44 @@ export default function KiramanApp() {
 
   const podInputRef = useRef<HTMLInputElement | null>(null);
   const [podTargetOrder, setPodTargetOrder] = useState<KiramanOrder | null>(null);
+  const [liveSyncOn, setLiveSyncOn] = useState<boolean>(true);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    queueMicrotask(() => {
-      try {
-        const raw = window.localStorage.getItem('kiraman_pod_photos');
-        if (raw) {
-          setLocalPodPhotos(JSON.parse(raw) as Record<string, string>);
+  const hasActiveModal = Boolean(
+    inspectOrder ||
+      receiptOrder ||
+      vaultModalMode ||
+      marketplaceOpen ||
+      hireContractorOpen ||
+      newProjectOpen ||
+      deleteProjectConfirm ||
+      sidebarOpen
+  );
+
+  const handleRemoteOrders = useCallback(
+    (remoteOrders: Record<string, DemoSyncOrder>) => {
+      setRemoteSyncOrders((prev) => {
+        const next = { ...prev };
+        for (const [orderId, remote] of Object.entries(remoteOrders)) {
+          const existing = next[orderId];
+          const remoteTs = remote.updatedAt ?? 0;
+          const prevTs = existing?.updatedAt ?? 0;
+          if (!existing || remoteTs >= prevTs) {
+            next[orderId] = { ...remote, updatedAt: remoteTs };
+          }
         }
-      } catch {
-        // Ignore malformed storage
-      }
-    });
-  }, []);
+        return next;
+      });
+    },
+    []
+  );
 
-  const notifyFeedback = (type: 'tap' | 'success' | 'error' | 'alert') => {
-    if (soundEnabled) {
-      triggerFeedback(type);
-    }
-  };
-
-  const showBanner = (
-    type: 'success' | 'error' | 'alert',
-    title: string,
-    detail: string
-  ) => {
-    notifyFeedback(type);
-    setBanner({ type, title, detail });
-  };
+  const { isSyncing, lastSyncedAt, syncError, pullNow } = useDemoSync({
+    roomId: DEMO_SYNC_ROOM,
+    enabled: liveSyncOn,
+    pausePolling: hasActiveModal,
+    pollIntervalMs: 1500,
+    onRemoteOrders: handleRemoteOrders,
+  });
 
   const effectiveProfiles = useMemo(() => {
     if (presentationMode) return demoProfiles;
@@ -524,37 +570,157 @@ export default function KiramanApp() {
     return listings.length > 0 ? listings : demoListings;
   }, [presentationMode, demoListings, listings]);
 
-  const effectiveOrders = useMemo(() => {
-    if (presentationMode) return demoOrders;
-    return orders;
-  }, [presentationMode, demoOrders, orders]);
+  const effectiveOrders = useMemo<SyncableOrder[]>(() => {
+    const base = (orders as SyncableOrder[]) ?? [];
+    const byId = new Map<string, SyncableOrder>();
+
+    for (const item of insertedOrders) {
+      byId.set(item.id, { ...item });
+    }
+    for (const item of base) {
+      const existing = byId.get(item.id);
+      byId.set(item.id, existing ? { ...item, ...existing } : { ...item });
+    }
+
+    for (const [id, remote] of Object.entries(remoteSyncOrders)) {
+      const existing = byId.get(id);
+      const override = orderOverrides[id];
+      const remoteTs = remote.updatedAt ?? 0;
+      const localTs = Math.max(existing?.updatedAt ?? 0, override?.updatedAt ?? 0);
+
+      if (!existing) {
+        byId.set(id, {
+          id,
+          order_code: id,
+          project_id: '',
+          contractor_id: '',
+          supplier_id: '',
+          material_name_en: 'Material Delivery',
+          unit_en: 'Units',
+          ordered_qty: 1,
+          unit_price: 0,
+          total_cost: 0,
+          status: (remote.status ?? 'IN_ESCROW') as KiramanOrder['status'],
+          podImageUrl: remote.podImageUrl,
+          photo_dhash: remote.dHash,
+          dHash: remote.dHash,
+          gpsCoords: remote.gpsCoords,
+          waybill_code: remote.waybillNo ?? undefined,
+          waybillNo: remote.waybillNo ?? undefined,
+          updatedAt: remoteTs,
+          ...override,
+        });
+      } else if (remoteTs > localTs) {
+        byId.set(id, {
+          ...existing,
+          status: (remote.status ?? existing.status) as KiramanOrder['status'],
+          podImageUrl: remote.podImageUrl ?? existing.podImageUrl,
+          photo_dhash: remote.dHash ?? existing.photo_dhash,
+          dHash: remote.dHash ?? existing.dHash,
+          gpsCoords: remote.gpsCoords ?? existing.gpsCoords,
+          waybill_code: remote.waybillNo ?? existing.waybill_code,
+          waybillNo: remote.waybillNo ?? existing.waybillNo,
+          updatedAt: remoteTs,
+        });
+      }
+    }
+
+    for (const [id, patch] of Object.entries(orderOverrides)) {
+      const existing = byId.get(id);
+      if (existing) {
+        byId.set(id, { ...existing, ...patch });
+      }
+    }
+
+    return Array.from(byId.values());
+  }, [orders, insertedOrders, remoteSyncOrders, orderOverrides]);
 
   const effectiveFraudLogs = useMemo(() => {
     if (presentationMode) return demoFraudLogs;
     return fraudLogs;
   }, [presentationMode, demoFraudLogs, fraudLogs]);
 
-  // Unified activeUser & role flags available across all views (including standalone pages)
   const activeUser = useMemo<KiramanProfile | null>(() => {
-    if (currentUser) return currentUser;
     if (presentationMode) {
       return (
-        effectiveProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
+        presentationActor ||
+        currentUser ||
+        effectiveProfiles.find((p) => normalizeRole(p.role) === 'OWNER') ||
         effectiveProfiles[0] ||
         DEMO_PROFILES[0]
       );
     }
-    return null;
-  }, [currentUser, presentationMode, effectiveProfiles]);
+    return currentUser;
+  }, [presentationMode, presentationActor, currentUser, effectiveProfiles]);
 
   const safeUser = activeUser as KiramanProfile;
-  const userRole = (safeUser?.role || 'OWNER').toUpperCase();
+  const userRole: ActorRole = normalizeRole(safeUser?.role);
   const isOwner = userRole === 'OWNER';
   const isContractor = userRole === 'CONTRACTOR';
   const isSupplier = userRole === 'SUPPLIER';
 
+  const switchActorRole = useCallback(
+    (actor: KiramanProfile) => {
+      if (presentationMode) {
+        setPresentationActor(actor);
+        return;
+      }
+      selectProfile(actor.id);
+    },
+    [presentationMode, selectProfile]
+  );
+
+  const applyOrderPatch = useCallback(
+    (
+      orderId: string,
+      patch: Partial<SyncableOrder>,
+      syncPayload?: Omit<Parameters<typeof pushDemoOrderUpdate>[0], 'roomId' | 'orderId'>
+    ) => {
+      const ts = patch.updatedAt ?? stampNow();
+      setOrderOverrides((prev) => ({
+        ...prev,
+        [orderId]: { ...(prev[orderId] ?? {}), ...patch, updatedAt: ts },
+      }));
+
+      if (syncPayload) {
+        void pushDemoOrderUpdate({
+          roomId: DEMO_SYNC_ROOM,
+          orderId,
+          ...syncPayload,
+          waybillNo: syncPayload.waybillNo ?? undefined,
+        });
+      }
+    },
+    []
+  );
+
+  const insertOrderRecord = useCallback(
+    (createdOrder: SyncableOrder, updatedBy: ActorRole) => {
+      const ts = createdOrder.updatedAt ?? stampNow();
+      const stamped: SyncableOrder = { ...createdOrder, updatedAt: ts };
+      setInsertedOrders((prev) => [stamped, ...prev.filter((o) => o.id !== stamped.id)]);
+      void pushDemoOrderUpdate({
+        roomId: DEMO_SYNC_ROOM,
+        orderId: stamped.id,
+        status: stamped.status as DemoSyncOrder['status'],
+        waybillNo: stamped.waybill_code ?? undefined,
+        dHash: stamped.photo_dhash ?? stamped.dHash,
+        podImageUrl: stamped.podImageUrl,
+        gpsCoords: stamped.gpsCoords,
+        updatedBy,
+      });
+    },
+    []
+  );
+
   const podPhotoMap = useMemo(() => {
     const map: Record<string, string> = { ...localPodPhotos };
+    for (const order of effectiveOrders) {
+      if (order.podImageUrl) {
+        map[order.id] = order.podImageUrl;
+        if (order.order_code) map[order.order_code] = order.podImageUrl;
+      }
+    }
     for (const log of effectiveFraudLogs) {
       if (log.violation_code === 'POD_PHOTO_SYNC' && log.evidence_json) {
         const ev = log.evidence_json as {
@@ -569,7 +735,7 @@ export default function KiramanApp() {
       }
     }
     return map;
-  }, [localPodPhotos, effectiveFraudLogs]);
+  }, [localPodPhotos, effectiveOrders, effectiveFraudLogs]);
 
   const combinedVaultEntries = useMemo(() => {
     const synced: VaultLedgerEntry[] = [];
@@ -589,7 +755,7 @@ export default function KiramanApp() {
           amount: Number(ev.amount || 0),
           project_name: log.project_name || 'Project Vault',
           rail: ev.rail || payoutChannel,
-          created_at: log.created_at || new Date().toISOString(),
+          created_at: log.created_at || '2026-12-14T00:00:00.000Z',
         });
       }
     }
@@ -620,7 +786,9 @@ export default function KiramanApp() {
 
   const projectOrders = useMemo(() => {
     if (!activeProj) return effectiveOrders;
-    return effectiveOrders.filter((o) => o.project_id === activeProj.id);
+    return effectiveOrders.filter(
+      (o) => !o.project_id || o.project_id === activeProj.id
+    );
   }, [effectiveOrders, activeProj]);
 
   const ringFencedOrderTotal = useMemo(() => {
@@ -637,12 +805,12 @@ export default function KiramanApp() {
   }, [activeProj, ringFencedOrderTotal]);
 
   const contractorsList = useMemo(
-    () => effectiveProfiles.filter((p) => p.role.toUpperCase() === 'CONTRACTOR'),
+    () => effectiveProfiles.filter((p) => normalizeRole(p.role) === 'CONTRACTOR'),
     [effectiveProfiles]
   );
 
   const suppliersList = useMemo(
-    () => effectiveProfiles.filter((p) => p.role.toUpperCase() === 'SUPPLIER'),
+    () => effectiveProfiles.filter((p) => normalizeRole(p.role) === 'SUPPLIER'),
     [effectiveProfiles]
   );
 
@@ -713,14 +881,12 @@ export default function KiramanApp() {
 
   const supplierOrders = useMemo(() => {
     if (!safeUser) return [];
-    const mine = effectiveOrders.filter((o) => o.supplier_id === safeUser.id);
-    return mine.length > 0 ? mine : effectiveOrders;
+    return effectiveOrders.filter((o) => o.supplier_id === safeUser.id);
   }, [effectiveOrders, safeUser]);
 
   const supplierCatalog = useMemo(() => {
     if (!safeUser) return [];
-    const mine = effectiveListings.filter((l) => l.supplier_id === safeUser.id);
-    return mine.length > 0 ? mine : effectiveListings;
+    return effectiveListings.filter((l) => l.supplier_id === safeUser.id);
   }, [effectiveListings, safeUser]);
 
   const savePodPhotoLocally = (orderId: string, orderCode: string, dataUrl: string) => {
@@ -736,6 +902,34 @@ export default function KiramanApp() {
       return next;
     });
   };
+
+  const notifyFeedback = (type: 'tap' | 'success' | 'error' | 'alert') => {
+    if (soundEnabled) {
+      triggerFeedback(type);
+    }
+  };
+
+  const showBanner = (
+    type: 'success' | 'error' | 'alert',
+    title: string,
+    detail: string
+  ) => {
+    notifyFeedback(type);
+    setBanner({ type, title, detail });
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('kiraman_pod_photos');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, string>;
+        queueMicrotask(() => setLocalPodPhotos(parsed));
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+  }, []);
 
   const handleSignUpAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -764,7 +958,7 @@ export default function KiramanApp() {
         ...payload,
       };
       setDemoProfiles((prev) => [newProf, ...prev]);
-      selectProfile(newProf.id);
+      setPresentationActor(newProf);
       notifyFeedback('success');
       return;
     }
@@ -823,7 +1017,7 @@ export default function KiramanApp() {
       amount: amt,
       project_name: activeProj.name_en,
       rail: payoutChannel,
-      created_at: new Date().toISOString(),
+      created_at: new Date(stampNow()).toISOString(),
     };
 
     if (presentationMode) {
@@ -855,7 +1049,7 @@ export default function KiramanApp() {
       supabase.from('fraud_logs').insert({
         project_id: activeProj.id,
         project_name: activeProj.name_en,
-        actor_role: safeUser.role.toUpperCase(),
+        actor_role: userRole,
         actor_name: safeUser.business_name,
         violation_code:
           vaultModalMode === 'TOP_UP' ? 'VAULT_TOP_UP' : 'VAULT_WITHDRAWAL',
@@ -865,7 +1059,7 @@ export default function KiramanApp() {
             ? `Added ${formatPKR(amt)} to Escrow Vault`
             : `Withdrew ${formatPKR(amt)} to ${payoutChannel}`,
         evidence_json: { amount: amt, rail: payoutChannel },
-        created_at: new Date().toISOString(),
+        created_at: new Date(stampNow()).toISOString(),
       }),
     ]);
     setBusy(false);
@@ -936,6 +1130,27 @@ export default function KiramanApp() {
       'Depot Stock Updated',
       `${item.name_en} restocked to ${nextQty} ${item.unit_en}.`
     );
+  };
+
+  const handleSeedSupplierStarterSku = () => {
+    if (!safeUser) return;
+    notifyFeedback('tap');
+    const starter: KiramanListing = {
+      id: `demo-list-${generateOrderCode()}`,
+      supplier_id: safeUser.id,
+      supplier_name: safeUser.business_name,
+      depot_area: `${safeUser.area || 'Main Depot'}, ${safeUser.city || 'Lahore'}`,
+      category: 'Cement',
+      name_en: 'Bestway OPC Cement (50kg)',
+      name_ur: 'بیسٹ وے سیمنٹ',
+      unit_en: 'Bags',
+      unit_ur: 'بوری',
+      locked_rate: 1365,
+      stock_qty: 500,
+      delivery_hours: 4,
+    };
+    setDemoListings((prev) => [starter, ...prev]);
+    showBanner('success', 'Starter SKU Published', `${starter.name_en} added to your depot catalog.`);
   };
 
   const handlePinCurrentGps = () => {
@@ -1034,7 +1249,7 @@ export default function KiramanApp() {
     if (presentationMode) {
       const remaining = demoProjects.filter((p) => p.id !== activeProj.id);
       setDemoProjects(remaining);
-      setDemoOrders((prev) => prev.filter((o) => o.project_id !== activeProj.id));
+      setInsertedOrders((prev) => prev.filter((o) => o.project_id !== activeProj.id));
       selectProject(remaining[0]?.id || '');
       setDeleteProjectConfirm(false);
       showBanner('success', 'Project Removed', `${activeProj.name_en} deleted from workspace.`);
@@ -1124,7 +1339,7 @@ export default function KiramanApp() {
       const fraudPayload = {
         project_id: activeProj.id,
         project_name: activeProj.name_en,
-        actor_role: safeUser.role.toUpperCase(),
+        actor_role: userRole,
         actor_name: safeUser.business_name,
         violation_code: 'BOQ_RATE_OVERBILLING',
         severity: 'CRITICAL',
@@ -1136,7 +1351,7 @@ export default function KiramanApp() {
           attempted_rate: rate,
           blocked_overcharge_pkr: overcharge,
         },
-        created_at: new Date().toISOString(),
+        created_at: new Date(stampNow()).toISOString(),
       };
 
       if (presentationMode) {
@@ -1159,7 +1374,11 @@ export default function KiramanApp() {
 
     const totalCost = qty * rate;
     const orderCode = generateOrderCode();
-    const isOwnerOrdering = safeUser.role.toUpperCase() === 'OWNER';
+    const isOwnerOrdering = userRole === 'OWNER';
+    const nextStatus: KiramanOrder['status'] = isOwnerOrdering
+      ? 'IN_ESCROW'
+      : 'PENDING_APPROVAL';
+    const ts = stampNow();
 
     const orderPayload = {
       order_code: orderCode,
@@ -1181,16 +1400,17 @@ export default function KiramanApp() {
       ordered_qty: qty,
       unit_price: rate,
       total_cost: totalCost,
-      status: isOwnerOrdering ? 'IN_ESCROW' : 'PENDING_APPROVAL',
+      status: nextStatus,
     };
 
     if (presentationMode) {
-      const createdOrder: KiramanOrder = {
+      const createdOrder: SyncableOrder = {
         id: `demo-ord-${generateOrderCode()}`,
-        created_at: new Date().toISOString(),
+        created_at: new Date(ts).toISOString(),
+        updatedAt: ts,
         ...orderPayload,
       };
-      setDemoOrders((prev) => [createdOrder, ...prev]);
+      insertOrderRecord(createdOrder, userRole);
       setSelectedListing(null);
       setActiveSupplierStorePage(null);
       setMarketplaceOpen(false);
@@ -1204,7 +1424,11 @@ export default function KiramanApp() {
     }
 
     setBusy(true);
-    const { error } = await supabase.from('orders').insert(orderPayload);
+    const { data, error } = await supabase
+      .from('orders')
+      .insert(orderPayload)
+      .select()
+      .single();
     setBusy(false);
 
     if (error) {
@@ -1212,6 +1436,14 @@ export default function KiramanApp() {
       return;
     }
 
+    const insertedOrder = (data as SyncableOrder) ?? {
+      id: `ord-${generateOrderCode()}`,
+      created_at: new Date(ts).toISOString(),
+      updatedAt: ts,
+      ...orderPayload,
+    };
+
+    insertOrderRecord(insertedOrder, userRole);
     await refresh();
     setSelectedListing(null);
     setActiveSupplierStorePage(null);
@@ -1226,9 +1458,13 @@ export default function KiramanApp() {
 
   const handleOwnerApproveEscrow = async (order: KiramanOrder) => {
     notifyFeedback('tap');
+    const nowTs = stampNow();
+
     if (presentationMode) {
-      setDemoOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: 'IN_ESCROW' } : o))
+      applyOrderPatch(
+        order.id,
+        { status: 'IN_ESCROW', updatedAt: nowTs },
+        { status: 'IN_ESCROW', updatedBy: 'OWNER' }
       );
       showBanner(
         'success',
@@ -1249,6 +1485,11 @@ export default function KiramanApp() {
       showBanner('error', 'Escrow Lock Failed', error.message);
       return;
     }
+    applyOrderPatch(
+      order.id,
+      { status: 'IN_ESCROW', updatedAt: nowTs },
+      { status: 'IN_ESCROW', updatedBy: 'OWNER' }
+    );
     await refresh();
     showBanner(
       'success',
@@ -1260,15 +1501,20 @@ export default function KiramanApp() {
   const handleSupplierDispatch = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     const waybill = generateOrderCode().replace('KRM-', 'WB-');
-    const now = new Date().toISOString();
+    const nowTs = stampNow();
+    const nowIso = new Date(nowTs).toISOString();
 
     if (presentationMode) {
-      setDemoOrders((prev) =>
-        prev.map((o) =>
-          o.id === order.id
-            ? { ...o, status: 'DISPATCHED', waybill_code: waybill, dispatched_at: now }
-            : o
-        )
+      applyOrderPatch(
+        order.id,
+        {
+          status: 'DISPATCHED',
+          waybill_code: waybill,
+          waybillNo: waybill,
+          dispatched_at: nowIso,
+          updatedAt: nowTs,
+        },
+        { status: 'DISPATCHED', waybillNo: waybill, updatedBy: 'SUPPLIER' }
       );
       showBanner('success', 'Dispatched to Site', `Waybill ${waybill} issued for ${order.order_code}.`);
       return;
@@ -1277,7 +1523,7 @@ export default function KiramanApp() {
     setBusy(true);
     const { error } = await supabase
       .from('orders')
-      .update({ status: 'DISPATCHED', waybill_code: waybill, dispatched_at: now })
+      .update({ status: 'DISPATCHED', waybill_code: waybill, dispatched_at: nowIso })
       .eq('id', order.id);
     setBusy(false);
 
@@ -1285,6 +1531,17 @@ export default function KiramanApp() {
       showBanner('error', 'Dispatch Error', error.message);
       return;
     }
+    applyOrderPatch(
+      order.id,
+      {
+        status: 'DISPATCHED',
+        waybill_code: waybill,
+        waybillNo: waybill,
+        dispatched_at: nowIso,
+        updatedAt: nowTs,
+      },
+      { status: 'DISPATCHED', waybillNo: waybill, updatedBy: 'SUPPLIER' }
+    );
     await refresh();
     showBanner('success', 'Material Dispatched', `Waybill ${waybill} active.`);
   };
@@ -1306,25 +1563,25 @@ export default function KiramanApp() {
     setBusy(true);
     try {
       const [compressedPhoto, dhash] = await Promise.all([
-        compressImageForPod(file),
+        compressPodImage(file, 800, 0.72),
         computeImageDHash(file),
       ]);
 
       const duplicateOrder = effectiveOrders.find(
-        (o) => o.id !== order.id && o.photo_dhash && o.photo_dhash === dhash
+        (o) => o.id !== order.id && (o.photo_dhash || o.dHash) === dhash
       );
       if (duplicateOrder) {
         const dupFraud = {
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: safeUser.role.toUpperCase(),
+          actor_role: userRole,
           actor_name: safeUser.business_name,
           violation_code: 'DUPLICATE_POD_DHASH',
           severity: 'CRITICAL',
           summary_en: `Blocked recycled PoD photo on ${order.order_code}: matches perceptual dHash ${dhash} from ${duplicateOrder.order_code}.`,
           summary_ur: `پرانی تصویر دوبارہ استعمال کرنے کی کوشش ناکام بنا دی گئی۔`,
           evidence_json: { order_code: order.order_code, dhash, matched_order: duplicateOrder.order_code },
-          created_at: new Date().toISOString(),
+          created_at: new Date(stampNow()).toISOString(),
         };
         if (presentationMode) {
           setDemoFraudLogs((prev) => [
@@ -1370,14 +1627,14 @@ export default function KiramanApp() {
         const gpsFraud = {
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: safeUser.role.toUpperCase(),
+          actor_role: userRole,
           actor_name: safeUser.business_name,
           violation_code: 'GPS_GEOFENCE_BREACH',
           severity: 'CRITICAL',
           summary_en: `Blocked off-site PoD upload on ${order.order_code}: captured ${distMeters}m away from site pin (limit ${radiusLimit}m).`,
           summary_ur: `سائٹ سے دور تصویر اپلوڈ کرنے کی کوشش مسترد کر دی گئی۔`,
           evidence_json: { order_code: order.order_code, distance_m: distMeters, limit_m: radiusLimit },
-          created_at: new Date().toISOString(),
+          created_at: new Date(stampNow()).toISOString(),
         };
         await supabase.from('fraud_logs').insert(gpsFraud);
         await refresh();
@@ -1390,29 +1647,40 @@ export default function KiramanApp() {
         return;
       }
 
+      const reportedDist = presentationMode ? Math.min(distMeters, 18) : distMeters;
+      const nowTs = stampNow();
+      const gpsLabel = `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} (${reportedDist}m)`;
       savePodPhotoLocally(order.id, order.order_code, compressedPhoto);
 
+      applyOrderPatch(
+        order.id,
+        {
+          status: 'POD_UPLOADED',
+          delivered_qty: order.ordered_qty,
+          photo_dhash: dhash,
+          dHash: dhash,
+          podImageUrl: compressedPhoto,
+          gpsCoords: gpsLabel,
+          pod_lat: coords.lat,
+          pod_lng: coords.lng,
+          pod_distance_m: reportedDist,
+          updatedAt: nowTs,
+        },
+        {
+          status: 'POD_UPLOADED',
+          podImageUrl: compressedPhoto,
+          dHash: dhash,
+          gpsCoords: gpsLabel,
+          updatedBy: userRole,
+        }
+      );
+
       if (presentationMode) {
-        setDemoOrders((prev) =>
-          prev.map((o) =>
-            o.id === order.id
-              ? {
-                  ...o,
-                  status: 'POD_UPLOADED',
-                  delivered_qty: o.ordered_qty,
-                  photo_dhash: dhash,
-                  pod_lat: coords.lat,
-                  pod_lng: coords.lng,
-                  pod_distance_m: Math.min(distMeters, 18),
-                }
-              : o
-          )
-        );
         setBusy(false);
         showBanner(
           'success',
           'Site Photo Uploaded for Owner',
-          `GPS verified (${Math.min(distMeters, 18)}m) & dHash stamped. Awaiting Owner visual check.`
+          `GPS verified (${reportedDist}m) & dHash stamped. Awaiting Owner visual check.`
         );
         return;
       }
@@ -1432,7 +1700,7 @@ export default function KiramanApp() {
         supabase.from('fraud_logs').insert({
           project_id: activeProj.id,
           project_name: activeProj.name_en,
-          actor_role: safeUser.role.toUpperCase(),
+          actor_role: userRole,
           actor_name: safeUser.business_name,
           violation_code: 'POD_PHOTO_SYNC',
           severity: 'INFO',
@@ -1446,7 +1714,7 @@ export default function KiramanApp() {
             lng: coords.lng,
             distance_m: distMeters,
           },
-          created_at: new Date().toISOString(),
+          created_at: new Date(nowTs).toISOString(),
         }),
       ]);
 
@@ -1475,12 +1743,13 @@ export default function KiramanApp() {
   const handleVerifyAndRelease = async (order: KiramanOrder) => {
     notifyFeedback('tap');
     const amount = Number(order.total_cost) || 0;
+    const nowTs = stampNow();
 
     if (presentationMode) {
-      setDemoOrders((prev) =>
-        prev.map((o) =>
-          o.id === order.id ? { ...o, status: 'PAID', settled_amount: amount } : o
-        )
+      applyOrderPatch(
+        order.id,
+        { status: 'PAID', settled_amount: amount, updatedAt: nowTs },
+        { status: 'PAID', updatedBy: 'OWNER' }
       );
       if (activeProj) {
         setDemoProjects((prev) =>
@@ -1524,6 +1793,11 @@ export default function KiramanApp() {
       return;
     }
 
+    applyOrderPatch(
+      order.id,
+      { status: 'PAID', settled_amount: amount, updatedAt: nowTs },
+      { status: 'PAID', updatedBy: 'OWNER' }
+    );
     await refresh();
     const paidOrder: KiramanOrder = { ...order, status: 'PAID', settled_amount: amount };
     setInspectOrder(null);
@@ -1534,6 +1808,7 @@ export default function KiramanApp() {
   const handleRedFlagOrder = async (order: KiramanOrder) => {
     if (!safeUser) return;
     const reasonText = flagReason.trim() || 'Suspicious or unverified delivery photo';
+    const nowTs = stampNow();
 
     const flagPayload = {
       project_id: order.project_id,
@@ -1550,15 +1825,17 @@ export default function KiramanApp() {
         reason: reasonText,
         dhash: order.photo_dhash || 'N/A',
       },
-      created_at: new Date().toISOString(),
+      created_at: new Date(nowTs).toISOString(),
     };
 
     if (presentationMode) {
-      setDemoOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: 'FLAGGED' } : o))
+      applyOrderPatch(
+        order.id,
+        { status: 'FLAGGED', updatedAt: nowTs },
+        { status: 'FLAGGED', updatedBy: 'OWNER' }
       );
       setDemoFraudLogs((prev) => [
-        { id: `demo-flag-${generateOrderCode()}`, ...flagPayload },
+        { id: `demo-fraud-${generateOrderCode()}`, ...flagPayload },
         ...prev,
       ]);
       setInspectOrder(null);
@@ -1577,6 +1854,11 @@ export default function KiramanApp() {
       supabase.from('fraud_logs').insert(flagPayload),
     ]);
     setBusy(false);
+    applyOrderPatch(
+      order.id,
+      { status: 'FLAGGED', updatedAt: nowTs },
+      { status: 'FLAGGED', updatedBy: 'OWNER' }
+    );
     await refresh();
     setInspectOrder(null);
     setShowFlagForm(false);
@@ -1605,20 +1887,22 @@ export default function KiramanApp() {
     setMarketplaceOpen(false);
     setHireContractorOpen(false);
 
+    const ts = stampNow();
+    const nowIso = new Date(ts).toISOString();
     const proj = activeProj || demoProjects[0];
     const ownerAcct =
-      effectiveProfiles.find((p) => p.role.toUpperCase() === 'OWNER') || DEMO_PROFILES[0];
+      effectiveProfiles.find((p) => normalizeRole(p.role) === 'OWNER') || DEMO_PROFILES[0];
     const contractorAcct =
-      effectiveProfiles.find((p) => p.role.toUpperCase() === 'CONTRACTOR') ||
+      effectiveProfiles.find((p) => normalizeRole(p.role) === 'CONTRACTOR') ||
       DEMO_PROFILES[1];
     const supplierAcct =
-      effectiveProfiles.find((p) => p.role.toUpperCase() === 'SUPPLIER') ||
+      effectiveProfiles.find((p) => normalizeRole(p.role) === 'SUPPLIER') ||
       DEMO_PROFILES[3];
 
     if (action === 'step_order') {
-      selectProfile(contractorAcct.id);
+      switchActorRole(contractorAcct);
       const code = generateOrderCode();
-      const newOrd: KiramanOrder = {
+      const newOrd: SyncableOrder = {
         id: `demo-ord-${generateOrderCode()}`,
         order_code: code,
         project_id: proj.id,
@@ -1633,9 +1917,10 @@ export default function KiramanApp() {
         unit_price: 1380,
         total_cost: 276000,
         status: 'PENDING_APPROVAL',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
+        updatedAt: ts,
       };
-      setDemoOrders((prev) => [newOrd, ...prev]);
+      insertOrderRecord(newOrd, 'CONTRACTOR');
       setActiveTab('project');
       showBanner(
         'success',
@@ -1643,12 +1928,12 @@ export default function KiramanApp() {
         `Submitted ${code} (200 Bags Cement) at locked BOQ rate PKR 1,380.`
       );
     } else if (action === 'step_escrow') {
-      selectProfile(ownerAcct.id);
+      switchActorRole(ownerAcct);
       const target =
-        demoOrders.find((o) => o.status === 'PENDING_APPROVAL') || demoOrders[0];
+        effectiveOrders.find((o) => o.status === 'PENDING_APPROVAL') || effectiveOrders[0];
       if (!target) {
         const code = generateOrderCode();
-        const seeded: KiramanOrder = {
+        const seeded: SyncableOrder = {
           id: `demo-ord-${generateOrderCode()}`,
           order_code: code,
           project_id: proj.id,
@@ -1663,9 +1948,10 @@ export default function KiramanApp() {
           unit_price: 1380,
           total_cost: 276000,
           status: 'IN_ESCROW',
-          created_at: new Date().toISOString(),
+          created_at: nowIso,
+          updatedAt: ts,
         };
-        setDemoOrders((prev) => [seeded, ...prev]);
+        insertOrderRecord(seeded, 'OWNER');
         setActiveTab('project');
         showBanner(
           'success',
@@ -1674,8 +1960,10 @@ export default function KiramanApp() {
         );
         return;
       }
-      setDemoOrders((prev) =>
-        prev.map((o) => (o.id === target.id ? { ...o, status: 'IN_ESCROW' } : o))
+      applyOrderPatch(
+        target.id,
+        { status: 'IN_ESCROW', updatedAt: ts },
+        { status: 'IN_ESCROW', updatedBy: 'OWNER' }
       );
       setActiveTab('project');
       showBanner(
@@ -1684,14 +1972,14 @@ export default function KiramanApp() {
         `Approved ${target.order_code} & ring-fenced ${formatPKR(target.total_cost)} in Vault.`
       );
     } else if (action === 'step_dispatch') {
-      selectProfile(supplierAcct.id);
+      switchActorRole(supplierAcct);
       const target =
-        demoOrders.find((o) => ['IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)) ||
-        demoOrders[0];
+        effectiveOrders.find((o) => ['IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)) ||
+        effectiveOrders[0];
       const wb = generateOrderCode().replace('KRM-', 'WB-');
       if (!target) {
         const code = generateOrderCode();
-        const seeded: KiramanOrder = {
+        const seeded: SyncableOrder = {
           id: `demo-ord-${generateOrderCode()}`,
           order_code: code,
           project_id: proj.id,
@@ -1707,10 +1995,12 @@ export default function KiramanApp() {
           total_cost: 276000,
           status: 'DISPATCHED',
           waybill_code: wb,
-          dispatched_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
+          waybillNo: wb,
+          dispatched_at: nowIso,
+          created_at: nowIso,
+          updatedAt: ts,
         };
-        setDemoOrders((prev) => [seeded, ...prev]);
+        insertOrderRecord(seeded, 'SUPPLIER');
         setActiveTab('project');
         showBanner(
           'success',
@@ -1719,17 +2009,16 @@ export default function KiramanApp() {
         );
         return;
       }
-      setDemoOrders((prev) =>
-        prev.map((o) =>
-          o.id === target.id
-            ? {
-                ...o,
-                status: 'DISPATCHED',
-                waybill_code: wb,
-                dispatched_at: new Date().toISOString(),
-              }
-            : o
-        )
+      applyOrderPatch(
+        target.id,
+        {
+          status: 'DISPATCHED',
+          waybill_code: wb,
+          waybillNo: wb,
+          dispatched_at: nowIso,
+          updatedAt: ts,
+        },
+        { status: 'DISPATCHED', waybillNo: wb, updatedBy: 'SUPPLIER' }
       );
       setActiveTab('project');
       showBanner(
@@ -1738,16 +2027,16 @@ export default function KiramanApp() {
         `Dispatched ${target.order_code} with Waybill ${wb}.`
       );
     } else if (action === 'step_pod') {
-      selectProfile(contractorAcct.id);
+      switchActorRole(contractorAcct);
       const target =
-        demoOrders.find((o) =>
+        effectiveOrders.find((o) =>
           ['DISPATCHED', 'IN_ESCROW', 'PENDING_APPROVAL'].includes(o.status)
-        ) || demoOrders[0];
+        ) || effectiveOrders[0];
       if (!target) {
         const code = generateOrderCode();
         const podImg = getDemoSitePodSvg(code, 'Maple Leaf OPC Cement (50kg)');
         savePodPhotoLocally(code, code, podImg);
-        const seeded: KiramanOrder = {
+        const seeded: SyncableOrder = {
           id: `demo-ord-${generateOrderCode()}`,
           order_code: code,
           project_id: proj.id,
@@ -1763,12 +2052,16 @@ export default function KiramanApp() {
           total_cost: 276000,
           status: 'POD_UPLOADED',
           waybill_code: 'WB-88412',
+          waybillNo: 'WB-88412',
           delivered_qty: 200,
           photo_dhash: '9c4e2a71d0f38b12',
+          dHash: '9c4e2a71d0f38b12',
+          podImageUrl: podImg,
           pod_distance_m: 12,
-          created_at: new Date().toISOString(),
+          created_at: nowIso,
+          updatedAt: ts,
         };
-        setDemoOrders((prev) => [seeded, ...prev]);
+        insertOrderRecord(seeded, 'CONTRACTOR');
         setActiveTab('project');
         showBanner(
           'success',
@@ -1779,18 +2072,23 @@ export default function KiramanApp() {
       }
       const podImg = getDemoSitePodSvg(target.order_code, target.material_name_en);
       savePodPhotoLocally(target.id, target.order_code, podImg);
-      setDemoOrders((prev) =>
-        prev.map((o) =>
-          o.id === target.id
-            ? {
-                ...o,
-                status: 'POD_UPLOADED',
-                delivered_qty: o.ordered_qty,
-                photo_dhash: '9c4e2a71d0f38b12',
-                pod_distance_m: 12,
-              }
-            : o
-        )
+      applyOrderPatch(
+        target.id,
+        {
+          status: 'POD_UPLOADED',
+          delivered_qty: target.ordered_qty,
+          photo_dhash: '9c4e2a71d0f38b12',
+          dHash: '9c4e2a71d0f38b12',
+          podImageUrl: podImg,
+          pod_distance_m: 12,
+          updatedAt: ts,
+        },
+        {
+          status: 'POD_UPLOADED',
+          podImageUrl: podImg,
+          dHash: '9c4e2a71d0f38b12',
+          updatedBy: 'CONTRACTOR',
+        }
       );
       setActiveTab('project');
       showBanner(
@@ -1799,9 +2097,9 @@ export default function KiramanApp() {
         `Uploaded GPS (12m) & dHash photo for ${target.order_code}.`
       );
     } else if (action === 'step_release') {
-      selectProfile(ownerAcct.id);
+      switchActorRole(ownerAcct);
       const target =
-        demoOrders.find((o) => o.status === 'POD_UPLOADED') || demoOrders[0];
+        effectiveOrders.find((o) => o.status === 'POD_UPLOADED') || effectiveOrders[0];
       if (!target) {
         showBanner('alert', 'No PoD Ready', 'Tap Step 4 (PoD) first to upload site proof.');
         return;
@@ -1820,7 +2118,7 @@ export default function KiramanApp() {
         );
       }
     } else if (action === 'gate_overbill') {
-      selectProfile(contractorAcct.id);
+      switchActorRole(contractorAcct);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
@@ -1831,7 +2129,7 @@ export default function KiramanApp() {
         severity: 'CRITICAL',
         summary_en:
           'Gate 1 Blocked: 200 bags cement billed at PKR 1,620 vs locked BOQ rate PKR 1,380 (+PKR 48,000 variance).',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
       showBanner(
@@ -1840,7 +2138,7 @@ export default function KiramanApp() {
         'PKR 48,000 BOQ overbilling stopped automatically.'
       );
     } else if (action === 'gate_gps') {
-      selectProfile(contractorAcct.id);
+      switchActorRole(contractorAcct);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
@@ -1851,7 +2149,7 @@ export default function KiramanApp() {
         severity: 'CRITICAL',
         summary_en:
           'Gate 2 Blocked: PoD photo captured 2,400m outside DHA Phase 6 site geofence.',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
       showBanner(
@@ -1860,7 +2158,7 @@ export default function KiramanApp() {
         'Photo uploaded 2.4km away from site pin.'
       );
     } else if (action === 'gate_duplicate') {
-      selectProfile(contractorAcct.id);
+      switchActorRole(contractorAcct);
       const log: KiramanFraudLog = {
         id: `demo-fraud-${generateOrderCode()}`,
         project_id: proj.id,
@@ -1871,7 +2169,7 @@ export default function KiramanApp() {
         severity: 'CRITICAL',
         summary_en:
           'Gate 3 Blocked: Recycled site photo matched 64-bit dHash 8f3c9a12e4b7019d.',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
       };
       setDemoFraudLogs((prev) => [log, ...prev]);
       showBanner(
@@ -1919,13 +2217,10 @@ export default function KiramanApp() {
     }
   };
 
-  // =========================================================================
-  // LAUNCH SCREEN: SIGN IN & SIGN UP GATE (+ ZERO-SIGN-IN PRESENTATION MODE)
-  // =========================================================================
   if (!currentUser && !presentationMode) {
     const filteredLoginProfiles = effectiveProfiles.filter((p) => {
       const roleMatch =
-        loginRoleFilter === 'ALL' || p.role.toUpperCase() === loginRoleFilter;
+        loginRoleFilter === 'ALL' || normalizeRole(p.role) === loginRoleFilter;
       const q = loginSearch.trim().toLowerCase();
       const textMatch =
         !q ||
@@ -1959,20 +2254,15 @@ export default function KiramanApp() {
                 type="button"
                 onClick={() => {
                   notifyFeedback('success');
+                  const demoOwner =
+                    demoProfiles.find((p) => normalizeRole(p.role) === 'OWNER') ||
+                    demoProfiles[0] ||
+                    null;
+                  setPresentationActor(demoOwner);
                   setPresentationMode(true);
                   setPresentationCollapsed(false);
-                  const demoStart =
-                    demoProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
-                    demoProfiles[0];
-                  if (demoStart) {
-                    selectProfile(demoStart.id);
-                  }
                 }}
-                className={`px-3.5 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1 ${
-                  presentationMode
-                    ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                    : `${PAPER_CARD} text-[#0A0A0A]`
-                } ${APPLE_BTN}`}
+                className={`px-3.5 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1 ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#22C55E]" />
                 <span>Presentation</span>
@@ -2086,7 +2376,7 @@ export default function KiramanApp() {
                   </p>
                 ) : (
                   filteredLoginProfiles.map((prof) => {
-                    const role = prof.role.toUpperCase();
+                    const role = normalizeRole(prof.role);
                     const RoleIcon =
                       role === 'OWNER'
                         ? Building2
@@ -2294,9 +2584,6 @@ export default function KiramanApp() {
     );
   }
 
-  // =========================================================================
-  // STANDALONE FULL-SCREEN PAGE A: CONTRACTOR PROFILE & PORTFOLIO
-  // =========================================================================
   if (activeContractorPage) {
     const c = activeContractorPage;
     const isAssigned = activeProj?.assigned_contractor_id === c.id;
@@ -2466,9 +2753,6 @@ export default function KiramanApp() {
     );
   }
 
-  // =========================================================================
-  // STANDALONE FULL-SCREEN PAGE B: SUPPLIER STOREFRONT & PRODUCT CATALOG
-  // =========================================================================
   if (activeSupplierStorePage) {
     const sup = activeSupplierStorePage;
     const storeListings = effectiveListings.filter(
@@ -2609,9 +2893,6 @@ export default function KiramanApp() {
     );
   }
 
-  // =========================================================================
-  // AUTHENTICATED MAIN WORKSPACE (3-Tier Hierarchy + Role-Isolated Project)
-  // =========================================================================
   if (!safeUser) return null;
 
   const budgetTotal = Number(activeProj?.total_budget || 0);
@@ -2696,38 +2977,80 @@ export default function KiramanApp() {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              notifyFeedback('tap');
-              if (!presentationMode) {
-                setPresentationMode(true);
-                setPresentationCollapsed(false);
-                if (!currentUser) {
-                  const demoStart =
-                    demoProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
-                    demoProfiles[0];
-                  if (demoStart) selectProfile(demoStart.id);
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                notifyFeedback('tap');
+                if (syncError) {
+                  void pullNow();
+                } else {
+                  setLiveSyncOn((prev) => !prev);
                 }
-              } else {
-                setPresentationCollapsed((prev) => !prev);
+              }}
+              title={
+                syncError
+                  ? `Sync issue: ${syncError}. Tap to retry.`
+                  : isSyncing
+                  ? 'Syncing live updates...'
+                  : liveSyncOn
+                  ? `Live sync active${lastSyncedAt ? ` (${new Date(lastSyncedAt).toLocaleTimeString()})` : ''}`
+                  : 'Live sync paused'
               }
-            }}
-            className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 border shrink-0 ${
-              presentationMode
-                ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                : `${PAPER_CARD} text-[#0A0A0A]`
-            } ${APPLE_BTN}`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#22C55E]" />
-            <span>Demo</span>
-            {presentationMode &&
-              (presentationCollapsed ? (
-                <ChevronDown className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ))}
-          </button>
+              className={`px-2.5 py-2 rounded-xl text-[11px] font-extrabold flex items-center gap-1 border ${
+                syncError
+                  ? 'bg-[#EF4444]/10 text-[#DC2626] border-[#EF4444]/30'
+                  : liveSyncOn
+                  ? `${PAPER_CARD} text-[#16A34A]`
+                  : `${SMOKED_WELL} text-[#52525B]`
+              } ${APPLE_BTN}`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  syncError
+                    ? 'bg-[#DC2626]'
+                    : isSyncing
+                    ? 'bg-[#F59E0B] animate-pulse'
+                    : liveSyncOn
+                    ? 'bg-[#22C55E]'
+                    : 'bg-[#71717A]'
+                }`}
+              />
+              <span>{syncError ? 'Retry' : liveSyncOn ? 'Live' : 'Paused'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                notifyFeedback('tap');
+                if (!presentationMode) {
+                  const demoStart =
+                    demoProfiles.find((p) => normalizeRole(p.role) === 'OWNER') ||
+                    demoProfiles[0] ||
+                    null;
+                  setPresentationActor(demoStart);
+                  setPresentationMode(true);
+                  setPresentationCollapsed(false);
+                } else {
+                  setPresentationCollapsed((prev) => !prev);
+                }
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 border shrink-0 ${
+                presentationMode
+                  ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                  : `${PAPER_CARD} text-[#0A0A0A]`
+              } ${APPLE_BTN}`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#22C55E]" />
+              <span>Demo</span>
+              {presentationMode &&
+                (presentationCollapsed ? (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ))}
+            </button>
+          </div>
         </div>
 
         {presentationMode && !presentationCollapsed && (
@@ -2742,6 +3065,7 @@ export default function KiramanApp() {
                   onClick={() => {
                     notifyFeedback('tap');
                     setPresentationMode(false);
+                    setPresentationActor(null);
                     setPresentationCollapsed(false);
                     setActivePresentationStep('');
                   }}
@@ -3359,7 +3683,7 @@ export default function KiramanApp() {
                   <div className="flex items-center justify-between">
                     <h3 className="text-base font-black text-[#0A0A0A]">
                       {isSupplier
-                        ? `Dispatch Queue (${projectOrders.length})`
+                        ? `Dispatch Queue (${supplierOrders.length})`
                         : `Order Requests (${projectOrders.length})`}
                     </h3>
                     {!isSupplier && (
@@ -3377,17 +3701,14 @@ export default function KiramanApp() {
                     )}
                   </div>
 
-                  {projectOrders.length === 0 ? (
+                  {(isSupplier ? supplierOrders : projectOrders).length === 0 ? (
                     <div className={`p-5 rounded-3xl ${PAPER_CARD} text-center text-[13px] text-[#3F3F46]`}>
-                      No material orders yet.{' '}
-                      {!isSupplier && (
-                        <>
-                          Tap <strong className="text-[#0A0A0A]">+ Order Material</strong> to requisition supplies.
-                        </>
-                      )}
+                      {isSupplier
+                        ? 'No orders assigned to this supplier depot yet.'
+                        : 'No material orders yet. Tap + Order Material to requisition supplies.'}
                     </div>
                   ) : (
-                    projectOrders.map((order) => {
+                    (isSupplier ? supplierOrders : projectOrders).map((order) => {
                       const step = getOrderStep(order.status);
                       const photoUrl =
                         podPhotoMap[order.id] || podPhotoMap[order.order_code];
@@ -3503,30 +3824,28 @@ export default function KiramanApp() {
                               </button>
                             )}
 
-                            {(isSupplier || presentationMode) &&
-                              order.status === 'IN_ESCROW' && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => handleSupplierDispatch(order)}
-                                  className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
-                                >
-                                  Dispatch Material & Issue Waybill
-                                </button>
-                              )}
+                            {isSupplier && order.status === 'IN_ESCROW' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleSupplierDispatch(order)}
+                                className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold ${APPLE_BTN}`}
+                              >
+                                Dispatch Material & Issue Waybill
+                              </button>
+                            )}
 
-                            {(isContractor || presentationMode) &&
-                              order.status === 'DISPATCHED' && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => triggerPodCamera(order)}
-                                  className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
-                                >
-                                  <Camera className="w-4 h-4 text-[#3B82F6]" />
-                                  <span>Capture Site PoD Photo</span>
-                                </button>
-                              )}
+                            {isContractor && order.status === 'DISPATCHED' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => triggerPodCamera(order)}
+                                className={`flex-1 py-3 px-4 rounded-2xl bg-[#0A0A0A] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
+                              >
+                                <Camera className="w-4 h-4 text-[#3B82F6]" />
+                                <span>Capture Site PoD Photo</span>
+                              </button>
+                            )}
 
                             {order.status === 'POD_UPLOADED' && (
                               <>
@@ -3588,9 +3907,20 @@ export default function KiramanApp() {
 
                 {isSupplier && (
                   <div className="space-y-2.5 pt-1">
-                    <h3 className="text-base font-black text-[#0A0A0A]">
-                      Depot Inventory & BOQ Rates ({supplierCatalog.length})
-                    </h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-black text-[#0A0A0A]">
+                        Depot Inventory & BOQ Rates ({supplierCatalog.length})
+                      </h3>
+                      {supplierCatalog.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={handleSeedSupplierStarterSku}
+                          className={`px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-extrabold ${APPLE_BTN}`}
+                        >
+                          + Add Starter SKU
+                        </button>
+                      )}
+                    </div>
                     {supplierCatalog.map((item) => (
                       <div
                         key={item.id}
@@ -3635,6 +3965,7 @@ export default function KiramanApp() {
                 onClick={() => {
                   notifyFeedback('tap');
                   void refresh();
+                  void pullNow();
                 }}
                 className={`p-2.5 rounded-full ${PAPER_CARD} text-[#0A0A0A] ${APPLE_BTN}`}
               >
@@ -4304,6 +4635,7 @@ export default function KiramanApp() {
                 notifyFeedback('tap');
                 setSidebarOpen(false);
                 setPresentationMode(false);
+                setPresentationActor(null);
                 logoutProfile();
               }}
               className={`w-full py-3.5 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#DC2626] text-[13px] font-extrabold flex items-center justify-center gap-2 ${APPLE_BTN}`}
