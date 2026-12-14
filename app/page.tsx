@@ -1912,11 +1912,6 @@ export default function KiramanApp() {
     return mine.length > 0 ? mine : effectiveOrders;
   }, [effectiveOrders, currentUser]);
   // Supplier-specific filtered orders & catalog (before early returns)
-  const supplierOrders = useMemo(() => {
-    if (!currentUser) return [];
-    const mine = effectiveOrders.filter((o) => o.supplier_id === currentUser.id);
-    return mine.length > 0 ? mine : effectiveOrders;
-  }, [effectiveOrders, currentUser]);
 
   const supplierCatalog = useMemo(() => {
     if (!currentUser) return [];
