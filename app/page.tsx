@@ -902,7 +902,22 @@ export default function KiramanApp() {
     setBusy(false);
 
     if (error) {
-      showBanner('error', 'Restock Failed', error.message);
+      const msg = String(error.message || error.code || "");
+      if (/PGRST205|schema cache|could not find the table|does not exist/i.test(msg)) {
+        setDemoListings((prev) => {
+          const exists = prev.some((l) => l.id === item.id);
+          return exists
+            ? prev.map((l) => (l.id === item.id ? { ...l, stock_qty: nextQty } : l))
+            : [...prev, { ...item, stock_qty: nextQty }];
+        });
+        showBanner(
+          "success",
+          "Depot Stock Updated (Local)",
+          `${item.name_en} restocked to ${nextQty} ${item.unit_en}.`
+        );
+        return;
+      }
+      showBanner("error", "Restock Failed", error.message);
       return;
     }
     await refresh();
@@ -1965,9 +1980,11 @@ export default function KiramanApp() {
                   setPresentationMode(true);
                   setPresentationCollapsed(false);
                   const demoStart =
-                    demoProfiles.find((p) => p.role.toUpperCase() === 'OWNER') ||
+                    demoProfiles.find((p) => p.role.toUpperCase() === "OWNER") ||
                     demoProfiles[0];
-                  selectProfile(demoStart.id);
+                  if (demoStart) {
+                    selectProfile(demoStart.id);
+                  }
                 }}
                 className={`px-3.5 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1 ${
                   presentationMode
@@ -2443,7 +2460,8 @@ export default function KiramanApp() {
           </div>
         </main>
 
-        <div
+        {currentUser?.role?.toUpperCase() === "OWNER" && (
+          <div
           className={`fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto ${GLASS_CHROME} border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
         >
           <button
@@ -2461,6 +2479,7 @@ export default function KiramanApp() {
               : `Hire & Assign ${c.business_name} to Active Site`}
           </button>
         </div>
+        )}
       </div>
     );
   }
@@ -2584,7 +2603,8 @@ export default function KiramanApp() {
                       <p className="text-xs text-[#52525B]">per {item.unit_en}</p>
                     </div>
                   </div>
-                  <button
+                  {currentUser?.role?.toUpperCase() !== "SUPPLIER" && (
+                    <button
                     type="button"
                     onClick={() => {
                       notifyFeedback('tap');
@@ -2597,6 +2617,7 @@ export default function KiramanApp() {
                   >
                     Order from Storefront via Escrow
                   </button>
+                  )}
                 </div>
               </div>
             ))}
